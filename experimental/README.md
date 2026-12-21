@@ -3,3 +3,6 @@ Python 3.11 recommended. Install numpy scipy trimesh numba pyyaml plotly matplot
 
 ## Orchard pipeline
 Run `python orchard_demo.py --rows 2 --trees 3 --position -1 0 1.5 --position 1 0 1.5` from experimental. Outputs in orchard_output include scene.html, mesh, face labels, individual NPZ/PLY scans and metadata. X along row, Y across row, Z up; tree IDs zero-based, branch IDs local to tree, ground IDs -1. Positions are static snapshots, not a moving scan. Presets remain provisional geometry placeholders. Custom output directories should be kept outside Git.
+
+## Discrete moving acquisition
+Run `python moving_demo.py` from experimental. Default straight trajectory from (-1.5,0,1.5) to (1.5,0,1.5) m, speed 1.5 m/s, 10 Hz, 512 columns, 21 frames including endpoints. Each frame is static; timestamps are frame times, not true firing times. Outputs include per-frame NPZ labels and poses, combined PLY, scene HTML, mesh and metadata. Use --output with an empty directory for repeat runs. BVH is reused only for an unchanged mesh. No intra-frame motion or calibrated firing timing yet.
