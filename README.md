@@ -82,7 +82,25 @@ VTK is installed transitively by PyVista. On headless systems, skip the interact
 
 To update dependencies after pulling changes, reactivate your environment and rerun `python -m pip install -r requirements.txt`. The requirements use initial compatibility ranges, not a tested lockfile. For reproducible experiments, record the resolved environment with `python -m pip freeze`.
 
-TreeMaker itself is not yet implemented or installable as a package; these steps prepare the environment only.
+Install TreeMaker in editable mode:
+
+```bash
+python -m pip install -e .
+```
+
+## First example: chandelier
+
+```bash
+python examples/chandelier.py --seed 42 --show
+```
+
+Omit --show for headless mesh and skeleton export. Use --height 3.2, --output output, or --color-by wood_class (also branch_id, branch_order, is_pruning_cut). Outputs are chandelier.vtp and chandelier.json. The initial prototype uses overlapping branch tubes, not a watertight union.
+
+Run tests with:
+
+```bash
+python -m pytest
+```
 
 ## Documentation
 - [Implementation specification and initial parameter priors](ideas.md)
@@ -96,4 +114,4 @@ TreeMaker itself is not yet implemented or installable as a package; these steps
 4. Labelled export and synthetic populations.
 5. Later: support geometry, shoot growth, seasonal foliage, orchard scenes and virtual LiDAR.
 
-Status: documentation and initial dependency specification only; implementation and installation testing are pending.
+Status: initial chandelier prototype committed; runtime verification pending. Free spindle and V-hedge are not yet implemented.
