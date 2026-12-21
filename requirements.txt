@@ -1,0 +1,8 @@
+# TreeMaker runtime dependencies
+numpy>=1.26,<3
+scipy>=1.11,<2
+pyvista>=0.44,<1
+PyYAML>=6,<7
+
+# Development and testing
+pytest>=8,<10
