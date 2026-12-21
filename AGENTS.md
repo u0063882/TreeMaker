@@ -1,32 +1,23 @@
 # Instructions for coding agents
 
-## Project intent
+Read README.md, ideas.md (current implementation specification), and docs/orchard_background.md (historical literature background). Current scope and independence policy in ideas.md supersede earlier calibration suggestions.
 
-TreeMaker is a scientific synthetic orchard geometry generator, not a decorative tree renderer. Read README.md and docs/orchard_background.md before implementing architecture changes.
-
-## Scope
-
-Prioritize a single mature winter tree. Support free_spindle, chandelier and v_hedge. Do not implement foliage, orchard scenes or LiDAR prematurely. Keep future seasonal extensions possible.
+## Scope and design
+- Implement a single mature winter tree in one hierarchical procedural construction pass. Do not implement annual growth cycles, foliage or LiDAR prematurely.
+- Support free_spindle, chandelier and v_hedge via shared branch generator and configurable training constraints. One, three and four permanent leaders respectively; V has two per side.
+- Keep skeleton persistent and independent of generation, meshing, visualization and export. Support future imported skeletons, shoot growth, pruning and separate scene objects for physical supports; training targets are optional abstract curves/planes.
+- Preserve stable branch IDs, parentage, attachment arc length, centerlines, radii, role, wood class, branch order and pruning ends. Keep role and age independent; do not invent exact ages. Preserve semantic and instance labels on meshes and later point clouds.
 
 ## Scientific conventions
+- SI units; X along row, Y across row, Z up, trunk base origin. Explicit angle units; distinguish diameter from radius.
+- Use explicit parameter objects and seeded NumPy Generator, no global random state. Record resolved parameters, seed, tree identity and generator version.
+- Treat unknown values as configurable engineering priors, not empirical distributions. Document sources and assumptions. Use natural asymmetry and coupled biological/geometric constraints.
+- Never use reserved GreenSpray scans, labels, derived statistics or publications reporting those measurements to fit or tune generation. Do not tune against real test performance. Use independent literature and domain randomization; split synthetic data by underlying tree identity.
+- Do not claim calibrated biological realism or sensor fidelity.
 
-- SI units (metres, radians internally where appropriate); document angle units at interfaces.
-- Right-handed frame: X along row, Y across row, Z up; trunk base at origin.
-- Distinguish literature measurements, field observations, engineering priors and calibrated parameters. Never invent empirical evidence.
-- Use explicit parameter objects and seeded NumPy random generators; avoid global random state.
-- Preserve branch IDs, parentage, centerlines, radii and pruning information.
-- Enforce one dominant spindle axis, three chandelier leaders, and four V leaders (two per side). Use soft spatial constraints and natural asymmetry.
-- Keep skeleton generation, meshing, visualization, export and sensor simulation independent.
-- Document mesh junction limitations, watertightness and volume validity.
+## Library-first implementation
+Use NumPy, SciPy, PyVista/VTK, PyYAML and pytest initially. Prefer existing library functionality over custom numerical, geometric, meshing, visualization and I/O algorithms. Use PyVista variable-radius tube filter with absolute radii, verify with tests. Add Trimesh/Manifold3D, Open3D or other dependencies only when needed. Keep optional backends modular. Avoid GUI requirements in core and tests.
+Use small typed functions/dataclasses, src/treemaker/, tests/, examples/, packaged presets and pyproject.toml. Avoid unnecessary abstractions. Implement orchard-specific logic ourselves. Keep labelled VTP output and skeleton metadata. Document overlap, watertightness and volume/area limitations; never silently lose labels.
 
-## Implementation conventions
-
-Proposed layout: src/treemaker/, tests/, examples/, docs/. Prefer small typed functions and dataclasses. NumPy is a candidate core dependency; evaluate trimesh and Open3D for mesh and point-cloud tasks before adding them. Avoid unnecessary dependencies and GUI requirements in core code. Establish pyproject.toml and pytest when implementation starts.
-
-## Validation
-
-Test deterministic generation for a fixed seed, variation across seeds, connected acyclic skeletons, correct leader counts, positive radii, finite vertices, valid face indices, nondegenerate triangles, and architecture-specific spatial bounds. Include headless tests and examples. Report tests actually run and any limitations.
-
-## Workflow
-
-Keep changes focused. Update documentation when changing parameter meanings or defaults. Do not silently replace measured values with assumptions. Do not commit raw scans, private field photos, large generated meshes or secrets without explicit approval. Avoid claiming biological realism or sensor fidelity before validation.
+## Validation and workflow
+Test deterministic generation and variation across seeds, connected acyclic skeleton, correct leader counts, valid attachments, positive radii, finite vertices, valid face indices, nondegenerate triangles, absolute tube radius, architecture constraints and label preservation through export. Include headless tests and runnable examples. Report tests actually run and limitations. Keep changes focused, update docs when defaults change. Do not commit raw scans, private photos, large generated meshes or secrets without explicit approval.
