@@ -115,3 +115,15 @@ python -m pytest
 5. Later: support geometry, shoot growth, seasonal foliage, orchard scenes and virtual LiDAR.
 
 Status: initial chandelier prototype committed; runtime verification pending. Free spindle and V-hedge are not yet implemented.
+
+## Experimental rule-based growth and OS0-128 LiDAR
+
+From the repository root, with the treemaker environment activated:
+
+```bash
+python -m pip install -r requirements.txt
+cd experimental
+python demo.py
+```
+
+Open `experimental/scene.html` in a browser after generation (or `scene.html` from inside the experimental directory). The demo writes its mesh, skeleton, point clouds, labels and figures beside the script. Generated outputs are ignored by Git. See [experimental/README.md](experimental/README.md) for sensor conventions and limitations. This prototype is separate from the original PyVista implementation.
