@@ -5,12 +5,26 @@ import trimesh
 
 def unit(v): return v/np.linalg.norm(v)
 
+def branch_direction(tangent, angle_deg, azimuth):
+    """Direction at a specified angle to the local parent axis."""
+    t=unit(tangent)
+    n=unit(np.cross(t,np.eye(3)[np.argmin(abs(t))]))
+    b=np.cross(t,n)
+    angle=np.deg2rad(angle_deg)
+    return unit(np.cos(angle)*t+np.sin(angle)*(np.cos(azimuth)*n+np.sin(azimuth)*b))
+
 def generate(cfg, seed=42):
     rng=np.random.default_rng(seed); branches=[]
     H,F,W=(cfg[k] for k in ('height','fork','wall'))
     architecture=cfg.get('architecture',{})
     envelope=architecture.get('along_half_width',1.0)
     trunk_radius=architecture.get('trunk_radius',.065)
+    variation=cfg.get('variation',{})
+    def factor(key):
+        spread=variation.get(key,0)
+        return rng.uniform(1-spread,1+spread) if spread else 1.
+    H*=factor('height'); trunk_radius*=factor('radius')
+    density_scale=factor('density'); length_scale=factor('length')
     targets=architecture.get('leader_targets',[[x,0] for x in cfg.get('targets',[0])])
     if not (0<F<H and W>0 and envelope>0 and trunk_radius>0 and targets):
         raise ValueError('Invalid architecture dimensions or empty leader targets')
@@ -25,9 +39,21 @@ def generate(cfg, seed=42):
     for rule in cfg['productions']:
         for i,b in list(enumerate(branches)):
             if b['role'] not in rule['parents']: continue
-            pts=b['points']; arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; n=rng.poisson(.8*arc[-1]*rule['density'])
+            pts=b['points']; arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; n=rng.poisson(.8*arc[-1]*rule['density']*density_scale)
+            spacing=rule.get('min_spacing',0)
+            last_s=-np.inf
+            phase=rng.uniform(0,2*np.pi) if 'angle_deg' in rule else 0.
+            accepted=0
             for s in (.1+(np.arange(n)+rng.uniform(.15,.85,n))*.8/max(n,1))*arc[-1]:
-                j=min(np.searchsorted(arc,s),len(pts)-1); origin=pts[j]; phi=rng.uniform(0,2*np.pi); d=unit(np.array([np.cos(phi),np.sin(phi),rng.uniform(-.15,.65)])); L=rng.uniform(*rule['length']); L*=1-rule.get('height_taper',0)*np.clip(origin[2]/H,0,1); r=min(rng.uniform(*rule['radius']),.65*b['radii'][j]);
+                j=min(np.searchsorted(arc,s),len(pts)-1); origin=pts[j]
+                if arc[j]-last_s<spacing: continue
+                if 'angle_deg' in rule:
+                    tangent=pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]
+                    phi=phase+accepted*np.deg2rad(rule.get('azimuth_step_deg',137.5))+rng.normal(0,np.deg2rad(rule.get('azimuth_jitter_deg',25)))
+                    d=branch_direction(tangent,rng.uniform(*rule['angle_deg']),phi)
+                else:
+                    phi=rng.uniform(0,2*np.pi); d=unit(np.array([np.cos(phi),np.sin(phi),rng.uniform(-.15,.65)]))
+                L=rng.uniform(*rule['length'])*length_scale; L*=1-rule.get('height_taper',0)*np.clip(origin[2]/H,0,1); r=min(rng.uniform(*rule['radius']),.65*b['radii'][j]);
                 if r<.0005: continue
                 other=[x['points'] for k,x in enumerate(branches) if k!=i]; cloud=np.concatenate(other); index=cKDTree(cloud); p=origin.copy(); path=[p.copy()]; noise=np.zeros(3); steps=max(2,int(np.ceil(L/(.006 if rule['role'] in ('spur','stub') else .02)))); ds=L/steps
                 for _ in range(steps):
@@ -36,7 +62,9 @@ def generate(cfg, seed=42):
                     d=unit(d+rule['noise']*noise+np.array([0,-rule['plane']*p[1]/W,rule['upward']])+avoid); q=p+ds*d
                     if abs(q[1])>W or abs(q[0])>envelope or q[2]<.15 or q[2]>H+.1: break
                     path.append(q.copy()); p=q
-                if len(path)>=3: add(np.array(path),r,rule['role'],i)
+                if len(path)>=3:
+                    add(np.array(path),r,rule['role'],i)
+                    last_s=arc[j]; accepted+=1
     return branches
 
 def mesh_branches_legacy(branches):
