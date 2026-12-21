@@ -45,3 +45,5 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 - Added configurable two-axis leader targets, trunk radius, leader radius ratio, along-row envelope and optional height-dependent lateral taper.
 - Added chandelier, spindle and V-hedge starter presets and CLI seed selection. These are engineering starting points, not validated biological models.
 - Added architecture and reproducibility tests; runtime validation pending. Default rules.yaml remains the baseline.
+
+- Added parent-relative insertion directions, configurable angular progression and jitter, minimum spacing within each production on a parent, and correlated tree-level height/radius/density/length variation to the three presets. Legacy rules remain unchanged. Angle applies to initial direction before growth steering; spacing is not global collision prevention. Provisional parameters, runtime validation pending.
