@@ -6,3 +6,9 @@ PyYAML>=6,<7
 
 # Development and testing
 pytest>=8,<10
+
+# Experimental growth and LiDAR simulator
+trimesh>=4,<5
+numba>=0.60,<1
+plotly>=5,<7
+matplotlib>=3.8,<4
