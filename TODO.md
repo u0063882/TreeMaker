@@ -40,3 +40,8 @@ Suggested order: continuous geometry first, then refine growth rules, then incre
 
 ## Scope decision — working baseline first
 User confirmed continuous meshing runs locally and looks smoother. Prioritize a robust end-to-end generator and scanner over complex features. Next: modest centerline improvements only if needed, configurable realistic tree architecture, basic calibrated beam geometry, reproducible scans and regression tests. Defer junction blending, watertight unions, detailed optical return physics and seasonal simulation until the baseline is robust. Explicit human pruning-cut geometry and labels are not required; retain architectural effects of orchard training. Keep existing working examples runnable.
+
+## v0.3 initial progress
+- Added configurable two-axis leader targets, trunk radius, leader radius ratio, along-row envelope and optional height-dependent lateral taper.
+- Added chandelier, spindle and V-hedge starter presets and CLI seed selection. These are engineering starting points, not validated biological models.
+- Added architecture and reproducibility tests; runtime validation pending. Default rules.yaml remains the baseline.
