@@ -56,3 +56,6 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 - [ ] Add independent support configuration per training system: upright leader supports for chandelier, central stake for spindle, inclined bamboo for V-hedge; optional row posts, wires and crossbars.
 - [ ] Keep supports optional, separately labelled and included in ray intersections; never label supports as tree wood.
 - [ ] Derive quantitative geometry and support priors from independent sources, not GreenSpray acquisition photographs. Four user-provided photographs are archival references only, excluded from fitting, tuning and synthetic generation. Do not publish acquisition images without confirming permission.
+
+## Moving acquisition progress
+- Implemented straight constant-speed discrete scan sequences, frame timestamps, cached scene BVH, labelled frame exports and combined visualization. Regression tests added; execution pending. Intra-frame motion remains deferred; next add optional architecture-specific supports and batch generation.
