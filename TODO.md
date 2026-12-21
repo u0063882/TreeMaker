@@ -47,3 +47,6 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 - Added architecture and reproducibility tests; runtime validation pending. Default rules.yaml remains the baseline.
 
 - Added parent-relative insertion directions, configurable angular progression and jitter, minimum spacing within each production on a parent, and correlated tree-level height/radius/density/length variation to the three presets. Legacy rules remain unchanged. Angle applies to initial direction before growth steering; spacing is not global collision prevention. Provisional parameters, runtime validation pending.
+
+## Orchard pipeline progress
+- Added multi-tree scene composition, independent deterministic tree seeds, flat ground, configurable spacing and multiple static sensor positions, semantic/instance exports and metadata. Added placement/label tests; runtime validation pending. User notes current architecture shapes are far from realistic; prioritize pipeline first and revisit geometry separately. Moving scan timing remains pending.
