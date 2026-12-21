@@ -14,6 +14,76 @@ Synthetic generation must not use reserved GreenSpray scans, labels or derived s
 ## Planned stack
 NumPy, SciPy, PyVista/VTK, PyYAML; pytest for development. Reuse library tube meshing, visualization and I/O. Optional later: Trimesh/Manifold3D and Open3D.
 
+## Installation
+
+Python 3.11 is the recommended starting version. Git and either Conda (Miniconda/Miniforge) or Python with pip are required. Choose one environment setup below; do not install into your global Python environment.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/u0063882/TreeMaker.git
+cd TreeMaker
+```
+
+### Option A — Conda
+
+```bash
+conda create -n treemaker python=3.11 pip -y
+conda activate treemaker
+python -m pip install -r requirements.txt
+```
+
+This uses Conda for environment isolation and pip for the same dependency specification as Option B.
+
+### Option B — pip and venv
+
+With Python 3.11 installed, create a virtual environment (use the Python 3.11 executable if your default Python differs):
+
+```bash
+python -m venv .venv
+```
+
+Activate it on Linux/macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Or on Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Then install:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+If PowerShell blocks activation, use the environment directly: `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
+
+### Verify the environment
+
+```bash
+python --version
+python -m pip check
+python -c "import numpy, scipy, pyvista, yaml, pytest; print('Dependencies OK'); print('PyVista:', pyvista.__version__)"
+```
+
+Optional interactive graphics smoke test (requires a graphical desktop):
+
+```bash
+python -c "import pyvista as pv; pv.Sphere().plot()"
+```
+
+VTK is installed transitively by PyVista. On headless systems, skip the interactive graphics test; rendering may require platform-specific OpenGL/EGL or display configuration. Import and dependency checks do not require a GUI.
+
+To update dependencies after pulling changes, reactivate your environment and rerun `python -m pip install -r requirements.txt`. The requirements use initial compatibility ranges, not a tested lockfile. For reproducible experiments, record the resolved environment with `python -m pip freeze`.
+
+TreeMaker itself is not yet implemented or installable as a package; these steps prepare the environment only.
+
 ## Documentation
 - [Implementation specification and initial parameter priors](ideas.md)
 - [Orchard background](docs/orchard_background.md)
@@ -26,4 +96,4 @@ NumPy, SciPy, PyVista/VTK, PyYAML; pytest for development. Reuse library tube me
 4. Labelled export and synthetic populations.
 5. Later: support geometry, shoot growth, seasonal foliage, orchard scenes and virtual LiDAR.
 
-Status: documentation only; implementation and dependencies not yet installed or tested.
+Status: documentation and initial dependency specification only; implementation and installation testing are pending.
