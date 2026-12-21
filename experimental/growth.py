@@ -33,10 +33,12 @@ def generate(cfg, seed=42):
                 if len(path)>=3: add(np.array(path),r,rule['role'],i)
     return branches
 
-def mesh_branches(branches):
+def mesh_branches_legacy(branches):
     meshes=[]; labels=[]
     for i,b in enumerate(branches):
         p,r=b['points'],b['radii'];
         for j in range(len(p)-1):
             m=trimesh.creation.cylinder(radius=float((r[j]+r[j+1])/2),segment=p[j:j+2],sections=8); meshes.append(m); labels.extend([i]*len(m.faces))
     return trimesh.util.concatenate(meshes),np.array(labels)
+
+from meshing import mesh_branches
