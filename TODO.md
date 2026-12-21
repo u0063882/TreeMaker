@@ -6,7 +6,7 @@ Baseline: user reports the original chandelier and experimental growth/LiDAR dem
 - [ ] Replace overlapping cylinder segments with continuous variable-radius swept tubes along each branch.
 - [ ] Smooth centerlines and taper while preserving attachment positions, natural irregularity and pruning ends.
 - [ ] Use stable transported frames and avoid degenerate triangles; distinguish smooth individual branches from optional junction blending or watertight union.
-- [ ] Preserve branch IDs, organ classes and actual cut-face labels through meshing and export.
+- [ ] Preserve branch IDs and organ classes through meshing and export.
 - [ ] Test radius accuracy, mesh continuity, label preservation and ray intersections; compare before/after renders.
 
 ## P2 — More accurate, reusable tree growth rules
@@ -35,5 +35,8 @@ Suggested order: continuous geometry first, then refine growth rules, then incre
 
 ## v0.2 progress
 - Continuous swept tubes with transported frames and per-face branch labels implemented in experimental/meshing.py; legacy mesher retained via demo.py --legacy.
-- Added analytical geometry tests; execution pending. Original centerlines preserved, junction blending and cut-face labels remain outstanding.
+- Added analytical geometry tests; execution pending. Original centerlines preserved, junction blending is deferred and explicit cut-face labels are out of scope.
 - Both demo modes write the same output names; copy outputs before comparing.
+
+## Scope decision — working baseline first
+User confirmed continuous meshing runs locally and looks smoother. Prioritize a robust end-to-end generator and scanner over complex features. Next: modest centerline improvements only if needed, configurable realistic tree architecture, basic calibrated beam geometry, reproducible scans and regression tests. Defer junction blending, watertight unions, detailed optical return physics and seasonal simulation until the baseline is robust. Explicit human pruning-cut geometry and labels are not required; retain architectural effects of orchard training. Keep existing working examples runnable.
