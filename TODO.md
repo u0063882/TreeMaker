@@ -32,3 +32,8 @@ Baseline: user reports the original chandelier and experimental growth/LiDAR dem
 - [ ] Keep synthetic splits separated by underlying tree identity and reserve GreenSpray for independent evaluation.
 
 Suggested order: continuous geometry first, then refine growth rules, then increase LiDAR fidelity. Geometry and sensor development may proceed independently where interfaces permit.
+
+## v0.2 progress
+- Continuous swept tubes with transported frames and per-face branch labels implemented in experimental/meshing.py; legacy mesher retained via demo.py --legacy.
+- Added analytical geometry tests; execution pending. Original centerlines preserved, junction blending and cut-face labels remain outstanding.
+- Both demo modes write the same output names; copy outputs before comparing.
