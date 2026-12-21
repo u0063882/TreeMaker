@@ -1,0 +1,10 @@
+height: 3.2
+fork: 0.72
+wall: 0.32
+targets: [-0.46, 0, 0.46]
+productions:
+  - {parents: [leader], role: lateral, density: 5, length: [0.16, 0.43], radius: [0.006, 0.016], plane: 0.25, upward: 0.03, noise: 0.3}
+  - {parents: [lateral], role: secondary, density: 4, length: [0.06, 0.19], radius: [0.002, 0.006], plane: 0.12, upward: 0.02, noise: 0.3}
+  - {parents: [leader, lateral, secondary], role: spur, density: 15, length: [0.025, 0.095], radius: [0.0018, 0.0045], plane: 0.05, upward: 0.01, noise: 0.4}
+  - {parents: [leader, lateral], role: shoot, density: 1.2, length: [0.12, 0.32], radius: [0.002, 0.004], plane: 0.1, upward: 0.08, noise: 0.2}
+  - {parents: [leader, lateral], role: stub, density: 1.4, length: [0.025, 0.06], radius: [0.003, 0.008], plane: 0.05, upward: 0.01, noise: 0.2}
