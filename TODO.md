@@ -1,0 +1,34 @@
+# TreeMaker development roadmap
+
+Baseline: user reports the original chandelier and experimental growth/LiDAR demos work locally. Keep this baseline runnable while improving the shared engine.
+
+## P1 — Continuous woody geometry
+- [ ] Replace overlapping cylinder segments with continuous variable-radius swept tubes along each branch.
+- [ ] Smooth centerlines and taper while preserving attachment positions, natural irregularity and pruning ends.
+- [ ] Use stable transported frames and avoid degenerate triangles; distinguish smooth individual branches from optional junction blending or watertight union.
+- [ ] Preserve branch IDs, organ classes and actual cut-face labels through meshing and export.
+- [ ] Test radius accuracy, mesh continuity, label preservation and ray intersections; compare before/after renders.
+
+## P2 — More accurate, reusable tree growth rules
+- [ ] Separate species, training architecture and reusable growth behaviours from the generic engine.
+- [ ] Improve chandelier leader bends, branching angles, taper, lateral hierarchy, spur complexes, pruning stubs and mature/one-year wood distinctions.
+- [ ] Improve spatial avoidance, attachment spacing and correlated tree-level variability.
+- [ ] Move remaining hardcoded morphology parameters into validated rule configurations.
+- [ ] Demonstrate free spindle and V-hedge through rules without modifying core engine.
+- [ ] Use independent horticultural literature and engineering priors; never calibrate against GreenSpray scans, annotations, derived statistics or real test performance.
+
+## P3 — More realistic OS0-128 LiDAR
+- [ ] Support sensor-specific beam elevation/azimuth calibration, beam origin offsets and scan timing using manufacturer metadata.
+- [ ] Model beam divergence/footprint, partial interception of thin branches, reflectance and incidence-dependent detection, range noise and dropout.
+- [ ] Explore multiple returns, intensity and range quantization; document assumptions and sensor-generation-specific capabilities.
+- [ ] Support moving sensor trajectories and per-column timestamps, motion distortion and optional deskew.
+- [ ] Add ground, supports, wires, multiple trees and arbitrary imported meshes.
+- [ ] Preserve organized scans, sensor/world coordinates, semantic and instance labels, and reproducible metadata.
+- [ ] Validate against analytical targets and independent controlled experiments; distinguish ideal geometric truth from simulated measurements.
+
+## Cross-cutting
+- [ ] Consolidate experimental and original implementations into shared package modules without breaking working examples.
+- [ ] Add regression tests and reproducible visual examples for each milestone.
+- [ ] Keep synthetic splits separated by underlying tree identity and reserve GreenSpray for independent evaluation.
+
+Suggested order: continuous geometry first, then refine growth rules, then increase LiDAR fidelity. Geometry and sensor development may proceed independently where interfaces permit.
