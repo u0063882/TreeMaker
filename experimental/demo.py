@@ -5,11 +5,14 @@ from growth import generate,mesh_branches,mesh_branches_legacy
 import argparse
 parser=argparse.ArgumentParser()
 parser.add_argument('--legacy',action='store_true',help='Use original segmented cylinders')
+parser.add_argument('--preset',choices=['chandelier','spindle','v_hedge'],default=None)
+parser.add_argument('--seed',type=int,default=42)
 args=parser.parse_args()
 from lidar import scan
 from matplotlib import pyplot as plt
 P=Path(__file__).parent
-cfg=yaml.safe_load((P/'rules.yaml').read_text()); b=generate(cfg); mesh,labels=(mesh_branches_legacy if args.legacy else mesh_branches)(b); mesh.export(P/'tree.ply'); (P/'skeleton.json').write_text(json.dumps([{**x,'points':x['points'].tolist(),'radii':x['radii'].tolist()} for x in b])); np.save(P/'face_branch_ids.npy',labels)
+cfg_path=P/'presets'/f'{args.preset}.yaml' if args.preset else P/'rules.yaml'
+cfg=yaml.safe_load(cfg_path.read_text()); b=generate(cfg,seed=args.seed); mesh,labels=(mesh_branches_legacy if args.legacy else mesh_branches)(b); mesh.export(P/'tree.ply'); (P/'skeleton.json').write_text(json.dumps([{**x,'points':x['points'].tolist(),'radii':x['radii'].tolist()} for x in b])); np.save(P/'face_branch_ids.npy',labels)
 # Verify nearest hit and range rejection on known geometry.
 box=trimesh.creation.box(extents=[1,1,1]); box.apply_translation([3,0,0]); test=scan(box,[0,0,0],columns=4,elevations=[0]); assert np.allclose(test['range'],[2.5]); assert len(scan(box,[0,0,0],columns=4,elevations=[0],min_range=3)['xyz'])==0
 fig=go.Figure(); fig.add_trace(go.Mesh3d(x=mesh.vertices[:,0],y=mesh.vertices[:,1],z=mesh.vertices[:,2],i=mesh.faces[:,0],j=mesh.faces[:,1],k=mesh.faces[:,2],color='tan',opacity=.22,name='Tree mesh',showlegend=True)); stats=[]
