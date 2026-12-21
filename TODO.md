@@ -50,3 +50,9 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 
 ## Orchard pipeline progress
 - Added multi-tree scene composition, independent deterministic tree seeds, flat ground, configurable spacing and multiple static sensor positions, semantic/instance exports and metadata. Added placement/label tests; runtime validation pending. User notes current architecture shapes are far from realistic; prioritize pipeline first and revisit geometry separately. Moving scan timing remains pending.
+
+## Permanent framework and support architecture
+- [ ] Replace endpoint-only architecture with configurable permanent framework, scaffolds, mature laterals, spur complexes and young shoots.
+- [ ] Add independent support configuration per training system: upright leader supports for chandelier, central stake for spindle, inclined bamboo for V-hedge; optional row posts, wires and crossbars.
+- [ ] Keep supports optional, separately labelled and included in ray intersections; never label supports as tree wood.
+- [ ] Derive quantitative geometry and support priors from independent sources, not GreenSpray acquisition photographs. Four user-provided photographs are archival references only, excluded from fitting, tuning and synthetic generation. Do not publish acquisition images without confirming permission.
