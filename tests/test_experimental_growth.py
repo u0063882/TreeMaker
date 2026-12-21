@@ -34,3 +34,12 @@ def test_seed():
     for x,y in zip(a,b):
         np.testing.assert_array_equal(x["points"],y["points"])
         np.testing.assert_array_equal(x["radii"],y["radii"])
+
+
+def test_parent_relative_angle():
+    from growth import branch_direction
+    t=np.array([1.,2.,3.]); t/=np.linalg.norm(t)
+    for angle in [25,60,90,110]:
+        d=branch_direction(t,angle,1.3)
+        np.testing.assert_allclose(np.linalg.norm(d),1.)
+        np.testing.assert_allclose(np.dot(t,d),np.cos(np.deg2rad(angle)),atol=1e-12)
