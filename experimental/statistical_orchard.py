@@ -7,7 +7,7 @@ import pyvista as pv
 import yaml
 from statistical_framework import build, STATS
 from meshing import mesh_branches
-from supports import tree_supports, row_supports
+from supports import tree_supports, row_supports, rod
 
 ROLES=["trunk","leader","scaffold","basal_stub","fruiting_branch","secondary","spur","shoot","bamboo","post","wire","ground"]
 COLORS=np.array([[105,76,51],[128,94,63],[139,103,67],[128,94,63],[146,100,62],[155,111,70],[160,119,76],[175,142,93],[180,161,107],[115,115,105],[150,155,160],[120,105,82]],dtype=np.uint8)
@@ -80,6 +80,16 @@ def build_scene(args):
                     center=m.vertices.mean(axis=0)+shift
                     shift[2]=elevation(*center[:2])
                 support(m,role,shift)
+            # Intermediate posts at nominal tree stations 4, 8, 12, ...
+            # End anchors remain outside the planted row.
+            trellis=support_cfg.get("trellis",{})
+            for station in range(args.post_every,args.count+1,args.post_every):
+                px=(station-1)*args.tree_spacing
+                for offset in trellis.get("post_offsets",[0]):
+                    py=row*args.row_spacing+row_offsets[row]+offset
+                    z=elevation(px,py)
+                    m=rod([px,py,z],[px,py,z+trellis.get("post_height",3.3)],trellis.get("post_radius",.045))
+                    support(m,"post",np.zeros(3))
     if not args.no_ground:
         ids=np.arange(X.size).reshape(X.shape)
         a=ids[:-1,:-1].ravel(); b=ids[1:,:-1].ravel()
@@ -102,6 +112,7 @@ def main():
     p.add_argument("--plant-jitter-y",type=float,default=.05,help="Maximum across-row planting deviation in metres")
     p.add_argument("--row-jitter",type=float,default=.04,help="Maximum shared row offset in metres")
     p.add_argument("--ground-amplitude",type=float,default=.08,help="Maximum terrain elevation deviation in metres")
+    p.add_argument("--post-every",type=int,default=4,help="Intermediate post interval in tree stations")
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--height-variation",type=float,default=.025)
     p.add_argument("--bend-probability",type=float,default=.12)
@@ -113,6 +124,7 @@ def main():
     if args.load:
         scene=pv.read(args.load)
     else:
+        if args.post_every<1: p.error("post interval must be positive")
         if min(args.rows,args.count)<1 or min(args.tree_spacing,args.row_spacing)<=0: p.error("positive counts and spacing required")
         if not 0<=args.plant_jitter_x<args.tree_spacing/2 or not 0<=args.plant_jitter_y or not 0<=args.row_jitter or args.plant_jitter_y+args.row_jitter>=args.row_spacing/2: p.error("invalid planting jitter")
         if not np.isfinite(args.ground_amplitude) or args.ground_amplitude<0: p.error("invalid ground amplitude")
