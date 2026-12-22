@@ -103,8 +103,8 @@ def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
             target=cfg["height"]*(1+shape_rng.uniform(-height_variation,height_variation))
             p[:,2]=p[0,2]+u*(target-p[0,2])
             if shape_rng.random()<bend_probability:
-                center=shape_rng.uniform(.45,.78); width=shape_rng.uniform(.07,.13)
-                amplitude=shape_rng.uniform(.08,.19); phi=shape_rng.uniform(0,2*np.pi)
+                center=shape_rng.uniform(.48,.70); width=shape_rng.uniform(.20,.29)
+                amplitude=shape_rng.uniform(.16,.30); phi=shape_rng.uniform(0,2*np.pi)
                 t=np.clip((u-center)/width,-1,1)
                 offset=amplitude*(1-t*t)**2
                 p[:,:2]+=offset[:,None]*np.array([np.cos(phi),np.sin(phi)])
@@ -116,7 +116,7 @@ def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
     outer_mids=[]
     for b in branches[1:]:
         p=b["points"]; s=arc(p); z=p[:,2]
-        central=preset=="spindle" or (preset=="chandelier" and abs(p[-1,0])<.2)
+        central=preset=="spindle" or (preset=="chandelier" and b is branches[1])
         if central:
             mid=sample(stats[-1],rng) if preset=="spindle" else sample(stats[2],rng)*1.25
             base=.85*d if preset=="chandelier" else max(mid*1.1,.85*d)
