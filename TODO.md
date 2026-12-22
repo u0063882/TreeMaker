@@ -80,3 +80,6 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 
 ## Reference policy clarification and mature wood revision
 User permits qualitative morphology and approximate proportions/diameter inference from supplied orchard imagery; no exact tree reconstruction or test-performance tuning. Earlier strict image exclusion is superseded for morphology only. Document image-informed synthesis rather than claiming full independence. Added provisional mature taper, correlated radius variation, local swellings, clustered fruiting sites, spurlets and terminal renewal shoots. Validation pending.
+
+## Coarse-to-fine architecture workflow
+- Manual RGB projection viewer implemented; validate trunk and permanent axes first, then primary scaffolds, then smaller growth. Keep reference photos local. Compare multiple trees and broad proportions rather than fitting individual skeletons. Viewer execution and visual validation pending.
