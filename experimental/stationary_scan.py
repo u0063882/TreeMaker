@@ -22,6 +22,8 @@ def main():
     p.add_argument("--no-show",action="store_true")
     args=p.parse_args()
     if args.height<=0 or args.max_range<=.3: p.error("invalid height or range")
+    total_start=time.perf_counter()
+    print('Loading orchard...',flush=True)
     scene=pv.read(args.scene).triangulate()
     for key in ["tree_id","branch_id","organ_type","support_id"]:
         if key not in scene.cell_data: p.error("missing scene label "+key)
@@ -60,16 +62,22 @@ def main():
         # Ouster beam azimuth corrections use the opposite sign to our CCW convention.
         options=dict(elevations=el,azimuth_offsets=-az)
     print("Sensor position:",position,flush=True)
-    print(f"Tracing {128*columns:,} rays against {len(faces):,} triangles...",flush=True)
+    active_count=columns if window is None else (window[1]-window[0])%columns+1
+    print(f"Scene loading and setup: {time.perf_counter()-total_start:.2f} s",flush=True)
+    print(f"Tracing {128*active_count:,} rays against {len(faces):,} triangles...",flush=True)
     t=time.perf_counter()
     prepared=prepare_scene(mesh)
-    print(f"Acceleration structure: {time.perf_counter()-t:.2f} s",flush=True)
+    build_seconds=time.perf_counter()-t
+    print(f"Acceleration structure: {build_seconds:.2f} s",flush=True)
     tscan=time.perf_counter()
     result=scan(mesh,position,euler_deg=(0,0,args.yaw),columns=columns,max_range=args.max_range,prepared=prepared,column_window=window,**options)
-    print(f"First scan (including JIT): {time.perf_counter()-tscan:.2f} s",flush=True)
+    cold_seconds=time.perf_counter()-tscan
+    print(f"First scan (including JIT): {cold_seconds:.2f} s",flush=True)
     tscan=time.perf_counter()
     result=scan(mesh,position,euler_deg=(0,0,args.yaw),columns=columns,max_range=args.max_range,prepared=prepared,column_window=window,**options)
-    print(f"Warm scan: {time.perf_counter()-tscan:.2f} s",flush=True)
+    warm_seconds=time.perf_counter()-tscan
+    print(f"Warm scan: {warm_seconds:.2f} s",flush=True)
+    print(f"Throughput: {128*active_count/max(warm_seconds,1e-9):,.0f} rays/s",flush=True)
     if window is not None:
         start,end=window
         col=result["column"]
@@ -88,11 +96,15 @@ def main():
     cloud=pv.PolyData(result["xyz"])
     for key in ["range","true_range","face_id","ring","column","tree_id","branch_id","organ_type","support_id"]:
         cloud.point_data[key]=result[key]
-    cloud.point_data["rgb"]=COLORS[result["organ_type"]]
+    cloud.point_data["height"]=result["xyz"][:,2]
+    result["height"]=result["xyz"][:,2]
+    result["build_seconds"]=build_seconds
+    result["cold_scan_seconds"]=cold_seconds
+    result["warm_scan_seconds"]=warm_seconds
     args.output.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(args.output.with_suffix(".npz"),**result)
     cloud.save(args.output.with_suffix(".vtp"))
-    print(f"{cloud.n_points:,} returns in {time.perf_counter()-t:.1f} s")
+    print(f"{cloud.n_points:,} returns; total elapsed (including loading, both scans and export): {time.perf_counter()-total_start:.2f} s",flush=True)
     for i,role in enumerate(ROLES):
         n=np.count_nonzero(result["organ_type"]==i)
         if n: print(f"  {role}: {n:,}")
@@ -104,9 +116,9 @@ def main():
         plot.add_mesh(pv.Sphere(radius=.10,center=position),color="red")
         plot.add_axes()
         plot.subplot(0,1)
-        plot.add_text("OS0 first returns")
+        plot.add_text(f"OS0 first returns | warm scan: {warm_seconds:.2f} s")
         if cloud.n_points:
-            plot.add_mesh(cloud,scalars="rgb",rgb=True,point_size=3,show_scalar_bar=False)
+            plot.add_mesh(cloud,scalars="height",cmap="viridis",point_size=3,scalar_bar_args={"title":"Z (m)"})
         plot.add_mesh(pv.Sphere(radius=.10,center=position),color="red")
         plot.add_axes()
         plot.link_views()
