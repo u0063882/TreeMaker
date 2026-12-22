@@ -12,3 +12,5 @@ Add `--supports` to orchard_demo.py or moving_demo.py. YAML supports.bamboo defi
 
 ## Architecture inspection
 `python framework_demo.py --preset chandelier` exports framework.html without LiDAR. Add --full to include all branch categories, --seed to vary individuals, and --output to choose HTML filename. Optional architecture.framework entries define parent index, attachment fraction, relative XY control points in metres and Z as a fraction of remaining tree height, radius ratio and taper. Scaffold productions can use height_band and tip_uplift. The chandelier revision is an unvalidated engineering hypothesis, not a fit to acquisition data. Other presets retain the previous framework.
+
+Chandelier mature-wood revision: optional architecture.mature_wood controls correlated radius variation and attachment swelling; production rules support clustered sites, attachment_span and tip_radius_ratio. Parameters are provisional, informed by qualitative orchard imagery, not individual tree reconstruction or calibrated metric measurements.
