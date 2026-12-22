@@ -4,10 +4,10 @@ from growth import branch_direction, unit
 
 def populate(branches,preset,rng,options=None):
     cfg=dict(basal_stub_probability=.75,basal_stub_length=[.10,.35],
-             basal_stub_radius_ratio=[.22,.43],density=7.,
-             length_weights=[.70,.25,.05],
-             length_ranges=[[.02,.10],[.10,.25],[.25,.60]],
-             renewal_probability=.35)
+             basal_stub_radius_ratio=[.22,.43],density=12.,secondary_density=12.,spurlet_probability=.45,
+             length_weights=[.50,.38,.12],
+             length_ranges=[[.035,.12],[.12,.30],[.30,.60]],
+             renewal_probability=.45)
     cfg.update(options or {})
     def add(parent,j,role,length,radius,angle,phi,tip_ratio,curve=.15):
         b=branches[parent]; p=b["points"]; origin=p[j]
@@ -53,23 +53,33 @@ def populate(branches,preset,rng,options=None):
         b=branches[i]; p=b["points"]
         s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
         n=rng.poisson(cfg["density"]*s[-1]*.85)
-        sites=np.sort(rng.uniform(.10,.98,n))
+        centers=rng.uniform(.10,.96,max(1,int(np.ceil(n/3))))
+        sites=np.sort(np.clip(np.r_[rng.uniform(.10,.98,n//2),rng.choice(centers,n-n//2)+rng.normal(0,.045,n-n//2)],.10,.98))
         phase=rng.uniform(0,2*np.pi); last=-1.
         for k,f in enumerate(sites):
             if f*s[-1]-last<.035: continue
             j=min(len(p)-2,int(np.searchsorted(s,f*s[-1])))
             group=rng.choice(3,p=cfg["length_weights"])
             length=rng.uniform(*cfg["length_ranges"][group])
-            radius=rng.uniform(.003,.009) if group==0 else rng.uniform(.006,.015)
+            radius=rng.uniform(.004,.010) if group==0 else rng.uniform(.008,.018)
             child=add(i,j,"fruiting_branch",length,radius,rng.uniform(55,105),
                       phase+k*2.39996+rng.normal(0,.35),rng.uniform(.35,.75))
             if child is None: continue
             last=f*s[-1]
             q=branches[child]["points"]
-            for _ in range(rng.poisson(1.0+length*9)):
-                jj=int(rng.integers(1,len(q)))
-                add(child,jj,"spur",rng.uniform(.015,.075),rng.uniform(.0015,.004),
-                    rng.uniform(40,105),rng.uniform(0,2*np.pi),.45,.25)
+            count=max(1,int(rng.poisson(cfg["secondary_density"]*length)))
+            for jj in rng.choice(np.arange(1,len(q)),size=min(count,len(q)-1),replace=False):
+                secondary=add(child,int(jj),"secondary",rng.uniform(.035,.16) if group else rng.uniform(.02,.07),
+                    rng.uniform(.0025,.006),rng.uniform(40,100),rng.uniform(0,2*np.pi),.5,.18)
+                if secondary is not None:
+                    qq=branches[secondary]["points"]
+                    for _ in range(1+int(rng.random()<cfg["spurlet_probability"])):
+                        jjj=int(rng.integers(1,len(qq)))
+                        add(secondary,jjj,"spur",rng.uniform(.015,.055),rng.uniform(.0015,.0035),
+                            rng.uniform(45,105),rng.uniform(0,2*np.pi),.55,.18)
+            if rng.random()<.65:
+                add(child,len(q)-1,"spur",rng.uniform(.015,.055),rng.uniform(.002,.004),
+                    rng.uniform(30,85),rng.uniform(0,2*np.pi),.65,.12)
         if rng.random()<cfg["renewal_probability"]:
             for _ in range(int(rng.integers(1,4))):
                 j=int(rng.integers(max(1,int(.82*len(p))),len(p)))
