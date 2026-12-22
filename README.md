@@ -8,7 +8,7 @@ Procedural synthetic orchard geometry and labelled LiDAR simulation for GreenSpr
 - Labelled VTP meshes and stationary OS0-128 first-hit point clouds, with optional sensor-specific beam angles and acquisition window.
 - Embree CPU ray tracing (default stationary backend) and Numba alternative; height-based point-cloud visualization and benchmark timings.
 
-The chandelier orchard and stationary Embree scan have been confirmed working by the project user on Windows. Spindle and V-hedge are provisional. The earlier rule-based and packaged prototypes remain available; the active workflow is in experimental/.
+The chandelier orchard and stationary Embree scan have been confirmed working by the project user on Windows. Spindle and V-hedge are provisional. The earlier rule-based and packaged prototypes remain available; the active Python scripts are in experimental/, backed by the consolidated architecture, geometry, scene and lidar subpackages in src/treemaker/.
 
 ## Installation
 Python 3.11 recommended. From a terminal:
@@ -16,9 +16,11 @@ Python 3.11 recommended. From a terminal:
 git clone https://github.com/u0063882/TreeMaker.git
 cd TreeMaker
 conda create -n treemaker python=3.11 pip -y
+conda env config vars set PYTHONNOUSERSITE=1 -n treemaker
 conda activate treemaker
 python -m pip install -r requirements.txt
-python -m pip install -e .
+python -m pip install -e . --no-deps
+python -m pip check
 ```
 Alternatively use a Python 3.11 virtual environment and the same pip commands. Dependencies are compatibility ranges, not a tested lockfile. Record pip freeze for reproducibility.
 
@@ -51,4 +53,4 @@ Morphology is informed by qualitative orchard imagery and user-authorized aggreg
 - [Original design specification (historical)](ideas.md)
 - [Orchard background](docs/orchard_background.md)
 
-Run python -m pytest from the root. Existing tests cover earlier components; coverage of the latest statistical and Embree pipeline is incomplete. Next priority: validate backend agreement, then integrate calibrated moving acquisition with per-column poses and timestamps.
+Run python -m pytest from the root. The user confirmed 23 tests passing on Windows after package migration and environment isolation. Analytical backend agreement, statistical generation and scene labels are covered; representative full-orchard backend agreement and complete calibration remain open. Next priority: calibrated moving acquisition with per-column poses and timestamps. See [repository layout](docs/repository_layout.md).
