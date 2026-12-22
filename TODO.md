@@ -65,3 +65,6 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 - [ ] Add optional seeded, temporally correlated vibration, shaking, pitch/roll/yaw oscillations and occasional bumps; configurable amplitudes, frequencies and correlation times. Default disabled.
 - [ ] Keep true perturbed pose separate from nominal/estimated pose; export both with timestamps to enable distorted reconstruction and ground-truth deskew comparisons.
 - [ ] Test zero-perturbation equivalence and reproducibility. Do not implement now; prioritize supports and basic pipeline. Use independent engineering priors, not GreenSpray measurements.
+
+## Support implementation progress
+- Optional bamboo, end posts and wires implemented with separate support IDs and optional tree ownership. Both orchard demos accept --supports. Provisional layouts only; tests added, execution pending. Next priority: realistic permanent woody frameworks and architecture-specific scaffold rules, before further sensor complexity.
