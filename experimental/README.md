@@ -1,6 +1,6 @@
 # Experimental TreeMaker — active orchard and LiDAR workflow
 
-Install root requirements in Python 3.11. Run commands from experimental/.
+Install root requirements in an isolated Python 3.11 environment as described in the root README. Run commands from experimental/.
 
 ## Generate and inspect
 ```bash
@@ -19,7 +19,7 @@ Default scene orchard_8x8.vtp; --scene selects another. Default position is cent
 
 The project sensor metadata describes OS0-128, 2048x10 and columns 512–1536 inclusive (131,200 rays). Keep original metadata local. The simulator uses +X azimuth zero, +Z up and CCW azimuth toward +Y; azimuth offsets are negated from metadata. Complete Ouster coordinate transforms, beam origin offset, firing timing and dual returns remain unimplemented. Current yaw aligns the window boundary with the row under simulator conventions; verify physical mounting before claiming calibration fidelity.
 
-Embree uses indexed float32 geometry; Numba uses a median-split BVH. Both return first geometric hits; no beam divergence, reflectivity or optical detection. Prepared scenes can be reused only for unchanged geometry. Preserve face order (Trimesh process=False). Backend numerical agreement still needs regression tests.
+Embree uses indexed float32 geometry; Numba uses a median-split BVH. Both return first geometric hits; no beam divergence, reflectivity or optical detection. Prepared scenes can be reused only for unchanged geometry. Preserve face order (Trimesh process=False). Analytical backend agreement is regression-tested; representative full-orchard comparison remains open.
 
 Outputs stationary_scan.vtp and stationary_scan.npz: world and sensor XYZ (NPZ), range and true range, face ID, ring, column, organized range image (NaN for misses/inactive columns), pose, labels and benchmark timings. VTP point colors are displayed by world Z, not semantic truth. Labels: tree_id, branch_id (local to tree), organ_type (index into statistical_orchard.ROLES), support_id; nonapplicable IDs -1. Current statistical pipeline does not export support ownership. Mesh and cloud views are synchronized.
 
@@ -32,6 +32,6 @@ Benchmark reports loading/setup, acceleration build, cold and warm scans, throug
 - demo.py: original single-tree rule-based mesh and scan, --legacy selects overlapping cylinders.
 - orchard_demo.py: older multi-tree static scans, --supports optional.
 - moving_demo.py: older discrete straight trajectory with frame timestamps, not integrated with statistical orchard; no intra-frame motion.
-- growth.py, presets/, meshing.py, supports.py, fruiting_wood.py, lidar.py and trajectory.py provide reusable components.
+- growth.py, presets/, meshing.py, supports.py, fruiting_wood.py, lidar.py and trajectory.py are compatibility imports or legacy configuration copies; active implementations and statistical presets live under src/treemaker/.
 
 Keep generated files and private references outside Git. See root TODO.md for consolidation and moving acquisition priorities.
