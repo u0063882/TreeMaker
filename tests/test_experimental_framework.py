@@ -12,7 +12,19 @@ def test_chandelier_framework():
     assert [x["role"] for x in a[:4]]==["trunk","leader","leader","leader"]
     assert set(x["role"] for x in a)<={"trunk","leader","scaffold"}
     assert len(a)==len(b)
-    assert a[2]["points"][0,2]<a[3]["points"][0,2]<a[1]["points"][0,2]
+    # Outer attachments are independent and may coincide with the central fork.
+    # The generator rounds fractions to the nearest sampled trunk node.
+    trunk=a[0]["points"]
+    np.testing.assert_allclose(a[1]["points"][0],trunk[-1])
+    for i,axis in enumerate(cfg["architecture"]["framework"][1:],2):
+        lo,hi=axis["attach"]
+        allowed=trunk[round(lo*(len(trunk)-1)):round(hi*(len(trunk)-1))+1]
+        assert np.min(np.linalg.norm(allowed-a[i]["points"][0],axis=1))<1e-10
+    orders=set()
+    for seed in range(12):
+        tree=generate(cfg,seed,framework_only=True)
+        orders.add(np.sign(tree[2]["points"][0,2]-tree[3]["points"][0,2]))
+    assert {-1,1} <= orders
     for i,x in enumerate(a):
         np.testing.assert_array_equal(x["points"],b[i]["points"])
         assert np.all(x["radii"]>0)
