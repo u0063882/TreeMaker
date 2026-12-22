@@ -55,6 +55,13 @@ def generate(cfg, seed=42, framework_only=False):
             x=o[0]+PchipInterpolator([0,.18,.4,1],[0,.65*target,target,target+rng.uniform(-.04,.04)])(u)+.018*np.sin(12*u)*np.sin(np.pi*u)
             y=o[1]+PchipInterpolator([0,.18,.4,1],[0,.65*across,across,across])(u)+.025*np.sin(9*u)*np.sin(np.pi*u); z=o[2]+(H*rng.uniform(.95,1)-o[2])*u
             add(np.c_[x,y,z],trunk_radius*architecture.get('leader_radius_ratio',.51 if target or across else .60),'leader',0)
+    mature=architecture.get('mature_wood',{})
+    if mature:
+        for b in branches:
+            p=b['points']; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
+            knots=np.linspace(0,s[-1],max(3,int(s[-1]/.18)+1))
+            irregular=PchipInterpolator(knots,rng.uniform(-1,1,len(knots)))(s)
+            b['radii']*=1+mature.get('radius_variation',.12)*irregular
     for rule in cfg['productions']:
         if framework_only and rule['role']!='scaffold': continue
         for i,b in list(enumerate(branches)):
@@ -64,7 +71,13 @@ def generate(cfg, seed=42, framework_only=False):
             last_s=-np.inf
             phase=rng.uniform(0,2*np.pi) if 'angle_deg' in rule else 0.
             accepted=0
-            for s in (.1+(np.arange(n)+rng.uniform(.15,.85,n))*.8/max(n,1))*arc[-1]:
+            span=rule.get('attachment_span',[.1,.9])
+            if rule.get('clustered',False) and n:
+                centers=rng.uniform(*span,max(1,int(np.ceil(n/rule.get('cluster_size',3)))))
+                sites=np.sort(np.clip(rng.choice(centers,n)+rng.normal(0,rule.get('cluster_width',.055)/arc[-1],n),*span))*arc[-1]
+            else:
+                sites=(span[0]+(np.arange(n)+rng.uniform(.15,.85,n))*(span[1]-span[0])/max(n,1))*arc[-1]
+            for s in sites:
                 j=min(np.searchsorted(arc,s),len(pts)-1); origin=pts[j]
                 lo,hi=rule.get('height_band',[0,1.1])
                 if not lo<=origin[2]/H<=hi: continue
@@ -86,7 +99,12 @@ def generate(cfg, seed=42, framework_only=False):
                     if abs(q[1])>W or abs(q[0])>envelope or q[2]<.15 or q[2]>H+.1: break
                     path.append(q.copy()); p=q
                 if len(path)>=3:
-                    add(np.array(path),r,rule['role'],i)
+                    k=add(np.array(path),r,rule['role'],i)
+                    if 'tip_radius_ratio' in rule:
+                        branches[k]['radii']=r*np.linspace(1,rule['tip_radius_ratio'],len(path))
+                    if mature and rule['role'] in ('scaffold','lateral','spur'):
+                        width=mature.get('swelling_width',.035)
+                        b['radii']*=1+mature.get('swelling_strength',.18)*np.exp(-.5*((arc-arc[j])/width)**2)*min(1,r/b['radii'][j])
                     last_s=arc[j]; accepted+=1
     return branches
 
