@@ -3,11 +3,12 @@
 Read README.md, experimental/README.md and TODO.md first. ideas.md and docs/orchard_background.md are historical design/background references; this file and the current roadmap supersede obsolete scope and reference-policy statements.
 
 ## Active implementation
-- experimental/statistical_framework.py and fruiting_wood.py generate mature winter trees; growth.py and presets provide reusable architecture rules.
-- experimental/meshing.py sweeps continuous branch tubes; statistical_orchard.py builds labelled PyVista scenes with terrain and supports.
-- experimental/lidar.py provides Numba and Embree first-hit backends; stationary_scan.py is the current calibrated scan entry point.
-- Older src/treemaker and experimental demos remain runnable prototypes. Do not delete or migrate them without a deliberate compatibility plan.
-- Prioritize robust geometry and acquisition before seasonal growth or detailed optical physics. Explicit pruning-cut geometry/labels are not required.
+- src/treemaker/architecture/ contains growth, statistical permanent wood, fruiting wood and packaged presets.
+- src/treemaker/geometry/ contains branch meshing and supports; scene/orchard.py constructs labelled scenes and terrain.
+- src/treemaker/lidar/ contains first-hit backends, label transfer and discrete trajectories.
+- experimental/statistical_orchard.py and stationary_scan.py remain the active Python scripts; retain compatibility wrappers and inspection tools. No dedicated console entry points are planned.
+- Original package modules and legacy demos are retained for compatibility; do not delete without approval.
+- Prioritize geometry and acquisition before seasonal growth or optical physics. Explicit pruning-cut geometry/labels are not required.
 
 ## Scientific and geometry conventions
 - SI units, X along row, Y across row, Z up; explicit degrees versus radians and radius versus diameter.
@@ -22,4 +23,5 @@ Use library-first solutions, small modular functions, configurable defaults and 
 Maintain separate true and measured coordinates when adding noise; distinguish reflectance, received signal and reported reflectivity. Moving acquisition must eventually evaluate pose at column time, not merely frame time.
 
 ## Validation
+Use an isolated Python 3.11 environment with PYTHONNOUSERSITE=1 for Conda. Review dependency changes before installation; pip check verifies compatibility, not security. Preliminary source screening is not a third-party security audit.
 Test deterministic generation, geometry validity, label preservation, analytical ray hits, backend agreement, calibrated angle/window indexing, and pose conventions. Report actual tests and user-confirmed runs separately from untested changes. Update docs when defaults change. Keep changes focused and avoid destructive cleanup without approval.
