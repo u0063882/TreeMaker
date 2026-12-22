@@ -9,3 +9,6 @@ Run `python moving_demo.py` from experimental. Default straight trajectory from 
 
 ## Supports
 Add `--supports` to orchard_demo.py or moving_demo.py. YAML supports.bamboo defines local start/end coordinates and radius (metres); supports.trellis defines row posts and wires. Defaults off. Support faces/returns have tree_id and branch_id -1, organ_type bamboo/post/wire, unique scene support_id, and support_tree_id for bamboo ownership (otherwise -1). Non-support objects have support IDs -1. Layouts are provisional, independent of actual generated tree height. No ties, nodes or crossbars yet.
+
+## Architecture inspection
+`python framework_demo.py --preset chandelier` exports framework.html without LiDAR. Add --full to include all branch categories, --seed to vary individuals, and --output to choose HTML filename. Optional architecture.framework entries define parent index, attachment fraction, relative XY control points in metres and Z as a fraction of remaining tree height, radius ratio and taper. Scaffold productions can use height_band and tip_uplift. The chandelier revision is an unvalidated engineering hypothesis, not a fit to acquisition data. Other presets retain the previous framework.
