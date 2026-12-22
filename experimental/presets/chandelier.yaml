@@ -17,3 +17,9 @@ productions:
   - {parents: [leader, lateral, secondary], role: spur, angle_deg: [55, 110], min_spacing: 0.025, density: 15, length: [0.025, 0.095], radius: [0.0018, 0.0045], plane: 0.05, upward: 0.01, noise: 0.4}
   - {parents: [leader, lateral], role: shoot, angle_deg: [20, 55], min_spacing: 0.08, density: 1.2, length: [0.12, 0.32], radius: [0.002, 0.004], plane: 0.1, upward: 0.08, noise: 0.2}
   - {parents: [leader, lateral], role: stub, angle_deg: [45, 95], min_spacing: 0.05, density: 1.4, length: [0.025, 0.06], radius: [0.003, 0.008], plane: 0.05, upward: 0.01, noise: 0.2}
+
+supports:
+  bamboo: [{"start":[-0.46,0.06,0.65],"end":[-0.46,0.06,3.3]},{"start":[0,0.06,0.65],"end":[0,0.06,3.3]},{"start":[0.46,0.06,0.65],"end":[0.46,0.06,3.3]}]
+  trellis:
+    post_offsets: [0.06]
+    wires: [{"z":0.7,"y":0.06},{"z":1.7,"y":0.06},{"z":2.8,"y":0.06}]
