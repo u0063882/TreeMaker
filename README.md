@@ -1,129 +1,54 @@
 # TreeMaker
 
-Procedural synthetic orchard tree geometry for mesh, point-cloud and machine-learning research, motivated by GreenSpray.
+Procedural synthetic orchard geometry and labelled LiDAR simulation for GreenSpray research. The current working baseline is a mature leafless Conference pear orchard, with chandelier architecture as the most developed training system.
 
-## Initial scope
-Generate a single mature, leafless Conference pear tree in one stochastic construction pass. Support Belgian free spindle, three-armed chandelier (candlestick), and four-leader V-hedge. Represent permanent wood, laterals, spurs, retained young shoots and winter pruning cuts. No annual growth simulation, foliage or LiDAR in the first milestone.
+## Current capabilities
+- Seeded statistical permanent wood and fruiting branches, continuous tapered branch tubes, irregular trunks and optional bark detail.
+- Multi-row orchards with planting variation, uneven terrain, bamboo, trellis wires and posts separating groups of four trees.
+- Labelled VTP meshes and stationary OS0-128 first-hit point clouds, with optional sensor-specific beam angles and acquisition window.
+- Embree CPU ray tracing (default stationary backend) and Numba alternative; height-based point-cloud visualization and benchmark timings.
 
-## Design
-Persistent semantic skeleton → variable-radius branch meshes → labelled visualization/export. Track branch IDs, parentage, attachment locations, roles, wood class, radii and pruning ends. Use metres, X along row, Y across row, Z up, origin at trunk base. Explicit random seeds and configurable priors. Future shoot growth and pruning operate on the skeleton; imported support structures remain independent scene objects.
-
-## Scientific independence
-Synthetic generation must not use reserved GreenSpray scans, labels or derived statistics for calibration or tuning. Use independent literature and documented engineering assumptions with domain randomization. Reserve real data for independent evaluation; split synthetic scans by underlying tree identity.
-
-## Planned stack
-NumPy, SciPy, PyVista/VTK, PyYAML; pytest for development. Reuse library tube meshing, visualization and I/O. Optional later: Trimesh/Manifold3D and Open3D.
+The chandelier orchard and stationary Embree scan have been confirmed working by the project user on Windows. Spindle and V-hedge are provisional. The earlier rule-based and packaged prototypes remain available; the active workflow is in experimental/.
 
 ## Installation
-
-Python 3.11 is the recommended starting version. Git and either Conda (Miniconda/Miniforge) or Python with pip are required. Choose one environment setup below; do not install into your global Python environment.
-
-Clone the repository:
-
+Python 3.11 recommended. From a terminal:
 ```bash
 git clone https://github.com/u0063882/TreeMaker.git
 cd TreeMaker
-```
-
-### Option A — Conda
-
-```bash
 conda create -n treemaker python=3.11 pip -y
 conda activate treemaker
 python -m pip install -r requirements.txt
-```
-
-This uses Conda for environment isolation and pip for the same dependency specification as Option B.
-
-### Option B — pip and venv
-
-With Python 3.11 installed, create a virtual environment (use the Python 3.11 executable if your default Python differs):
-
-```bash
-python -m venv .venv
-```
-
-Activate it on Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-Or on Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Then install:
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
-
-If PowerShell blocks activation, use the environment directly: `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
-
-### Verify the environment
-
-```bash
-python --version
-python -m pip check
-python -c "import numpy, scipy, pyvista, yaml, pytest; print('Dependencies OK'); print('PyVista:', pyvista.__version__)"
-```
-
-Optional interactive graphics smoke test (requires a graphical desktop):
-
-```bash
-python -c "import pyvista as pv; pv.Sphere().plot()"
-```
-
-VTK is installed transitively by PyVista. On headless systems, skip the interactive graphics test; rendering may require platform-specific OpenGL/EGL or display configuration. Import and dependency checks do not require a GUI.
-
-To update dependencies after pulling changes, reactivate your environment and rerun `python -m pip install -r requirements.txt`. The requirements use initial compatibility ranges, not a tested lockfile. For reproducible experiments, record the resolved environment with `python -m pip freeze`.
-
-Install TreeMaker in editable mode:
-
-```bash
 python -m pip install -e .
 ```
+Alternatively use a Python 3.11 virtual environment and the same pip commands. Dependencies are compatibility ranges, not a tested lockfile. Record pip freeze for reproducibility.
 
-## First example: chandelier
-
+## Quick start
+From the repository root:
 ```bash
-python examples/chandelier.py --seed 42 --show
-```
-
-Omit --show for headless mesh and skeleton export. Use --height 3.2, --output output, or --color-by wood_class (also branch_id, branch_order, is_pruning_cut). Outputs are chandelier.vtp and chandelier.json. The initial prototype uses overlapping branch tubes, not a watertight union.
-
-Run tests with:
-
-```bash
-python -m pytest
-```
-
-## Documentation
-- [Implementation specification and initial parameter priors](ideas.md)
-- [Orchard background](docs/orchard_background.md)
-- [Coding agent instructions](AGENTS.md)
-
-## Roadmap
-1. Semantic skeleton, generic incremental branch generator and PyVista tube meshing.
-2. Free spindle with mature branches, spurs and pruning cuts; categorical visualization.
-3. Chandelier and V-hedge presets; reproducibility and geometry tests.
-4. Labelled export and synthetic populations.
-5. Later: support geometry, shoot growth, seasonal foliage, orchard scenes and virtual LiDAR.
-
-Status: initial chandelier prototype committed; runtime verification pending. Free spindle and V-hedge are not yet implemented.
-
-## Experimental rule-based growth and OS0-128 LiDAR
-
-From the repository root, with the treemaker environment activated:
-
-```bash
-python -m pip install -r requirements.txt
 cd experimental
-python demo.py
+python statistical_orchard.py --bark
+python stationary_scan.py
 ```
+The first command generates an 8 x 8 orchard and opens PyVista; close the viewer before running the scanner. The scanner loads orchard_8x8.vtp and its JSON sidecar. It defaults to a level sensor 2 m above local terrain in the central alley. Without calibration it uses idealized 128 beams and 1024 columns over 360 degrees.
 
-Open `experimental/scene.html` in a browser after generation (or `scene.html` from inside the experimental directory). The demo writes its mesh, skeleton, point clouds, labels and figures beside the script. Generated outputs are ignored by Git. See [experimental/README.md](experimental/README.md) for sensor conventions and limitations. This prototype is separate from the original PyVista implementation.
+For a local Ouster metadata JSON:
+```bash
+python stationary_scan.py --calibration path/to/metadata.json
+```
+Metadata supplies beam angles, native column count and acquisition window. Use --full-azimuth to override the window, --yaw to change orientation, --backend numba for the alternative backend, and --no-show for headless benchmarking.
+
+For a smaller orchard use --rows 2 --count 3 --output small.vtp on the generator and --scene small.vtp on the scanner. Reopen an existing orchard with python statistical_orchard.py --load orchard_8x8.vtp.
+
+## Research conventions
+Metres; X along row, Y across row, Z up. Tree-local branch IDs must be paired with tree IDs. Supports and ground are separate from tree wood. Meshes are overlapping continuous branch tubes, not watertight unions. Preserve face order and labels when tracing.
+
+Morphology is informed by qualitative orchard imagery and user-authorized aggregate manual circumference measurements, plus engineering priors. Do not reconstruct individual reference trees or tune against reserved real scans, labels or test performance. Keep real acquisition files private and split synthetic datasets by underlying tree identity. Sensor metadata may inform acquisition geometry; this does not establish optical fidelity.
+
+## Documentation and development
+- [Active workflow and technical limitations](experimental/README.md)
+- [Current roadmap](TODO.md)
+- [Agent instructions](AGENTS.md)
+- [Original design specification (historical)](ideas.md)
+- [Orchard background](docs/orchard_background.md)
+
+Run python -m pytest from the root. Existing tests cover earlier components; coverage of the latest statistical and Embree pipeline is incomplete. Next priority: validate backend agreement, then integrate calibrated moving acquisition with per-column poses and timestamps.
