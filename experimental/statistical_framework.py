@@ -7,7 +7,8 @@ import yaml
 from scipy.stats import truncnorm
 from scipy.interpolate import PchipInterpolator
 import plotly.graph_objects as go
-from growth import generate, mesh_branches
+from growth import generate
+from meshing import mesh_branches
 
 # Equivalent circular diameters in metres, sample mean and sample SD.
 # RefManualMeasurements.xlsx: A,B,C for chandelier/V; A,C,D,E,F for spindle.
@@ -158,6 +159,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--preset",choices=STATS,default="chandelier")
     p.add_argument("--full",action="store_true",help="Add mature fruiting wood and basal stubs")
+    p.add_argument("--bark",action="store_true",help="Geometric bark on permanent wood")
     p.add_argument("--supports",action="store_true")
     p.add_argument("--height-variation",type=float,default=.025)
     p.add_argument("--bend-probability",type=float,default=.12)
@@ -177,10 +179,10 @@ def main():
     for i in range(args.count):
         seed=args.seed+i
         branches,record=build(args.preset,seed,args.full,args.height_variation,args.bend_probability)
-        mesh,_=mesh_branches(branches)
+        mesh,labels=mesh_branches(branches,bark=args.bark,seed=seed)
         v=mesh.vertices.copy(); v[:,0]+=i*2.0
         f=mesh.faces
-        fig.add_trace(go.Mesh3d(x=v[:,0],y=v[:,1],z=v[:,2],i=f[:,0],j=f[:,1],k=f[:,2],color="#92643e",name=f"Seed {seed}",showlegend=True))
+        fig.add_trace(go.Mesh3d(x=v[:,0],y=v[:,1],z=v[:,2],i=f[:,0],j=f[:,1],k=f[:,2],facecolor=[{"trunk":"#76583f","leader":"#806047","shoot":"#a18158"}.get(branches[j]["role"],"#92643e") for j in labels],name=f"Seed {seed}",showlegend=True))
         records.append(dict(seed=seed,**record))
         if args.supports:
             for m,role in tree_supports(support_cfg,[i*2.,0,0]): show_support(m,role)
@@ -189,7 +191,7 @@ def main():
         for m,role in row_supports(support_cfg.get("trellis",{}),0,half): show_support(m,role,half)
     fig.update_layout(title=f"{args.preset}: statistical diameter baseline",scene=dict(aspectmode="data",camera=dict(eye=dict(x=.1,y=-2.5,z=.4)),xaxis_title="Along row (m)",yaxis_title="Across row (m)",zaxis_title="Height (m)"))
     fig.write_html(str(args.output))
-    args.output.with_suffix(".json").write_text(json.dumps(dict(preset=args.preset,units="m",full=args.full,supports=args.supports,height_variation=args.height_variation,bend_probability=args.bend_probability,samples=records),indent=2))
+    args.output.with_suffix(".json").write_text(json.dumps(dict(preset=args.preset,units="m",full=args.full,bark=args.bark,supports=args.supports,height_variation=args.height_variation,bend_probability=args.bend_probability,samples=records),indent=2))
     print("Saved",args.output)
 
 if __name__=="__main__":
