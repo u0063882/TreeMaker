@@ -1,7 +1,7 @@
 """Idealized first-hit OS0 geometry; mesh coordinates and pose in metres."""
 import numpy as np
 from scipy.spatial.transform import Rotation
-from numba import njit
+from numba import njit, prange
 
 # Median-split bounding volume hierarchy; portable fallback without Embree/rtree.
 def build_bvh(tri):
@@ -15,10 +15,11 @@ def build_bvh(tri):
         return k
     build(np.arange(len(tri))); return np.array([n[0] for n in nodes]),np.array([n[1] for n in nodes]),np.array([n[2:] for n in nodes]),np.array(order)
 
-@njit
+@njit(parallel=True)
 def cast(origin, dirs, tri, lo,hi,nodes,order,maxrange):
-    ranges=np.full(len(dirs),np.inf); faces=np.full(len(dirs),-1,np.int64); stack=np.empty(128,np.int64)
-    for i in range(len(dirs)):
+    ranges=np.full(len(dirs),np.inf); faces=np.full(len(dirs),-1,np.int64);  
+    for i in prange(len(dirs)):
+        stack=np.empty(128,np.int64)
         d=dirs[i]; best=maxrange; top=1; stack[0]=0
         while top:
             top-=1; k=stack[top]; near=0.; far=best
@@ -47,6 +48,6 @@ def prepare_scene(mesh):
     tri=np.asarray(mesh.triangles,dtype=float)
     return tri,build_bvh(tri)
 
-def scan(mesh, position, euler_deg=(0,0,0), columns=1024, elevations=None, azimuth_offsets=None, min_range=.3,max_range=50.,noise_std=0.,seed=0,prepared=None):
-    el=np.deg2rad(np.linspace(45,-45,128) if elevations is None else elevations); offsets=np.deg2rad(np.zeros(len(el)) if azimuth_offsets is None else azimuth_offsets); az=np.arange(columns)*2*np.pi/columns+offsets[:,None]; ce=np.cos(el)[:,None]; local=np.stack([ce*np.cos(az),ce*np.sin(az),np.broadcast_to(np.sin(el)[:,None],az.shape)],axis=-1).reshape(-1,3); dirs=Rotation.from_euler('xyz',euler_deg,degrees=True).apply(local); origin=np.asarray(position,dtype=float); tri,bvh=prepare_scene(mesh) if prepared is None else prepared; ranges,faces=cast(origin,dirs,tri,*bvh,max_range); valid=(faces>=0)&(ranges>=min_range); measured=ranges[valid]+np.random.default_rng(seed).normal(0,noise_std,valid.sum()); measured=np.clip(measured,min_range,max_range); idx=np.flatnonzero(valid); image=np.full(len(ranges),np.nan); image[idx]=measured
-    return dict(xyz=origin+dirs[idx]*measured[:,None],xyz_sensor=local[idx]*measured[:,None],range=measured,true_range=ranges[idx],face_id=faces[idx],ring=idx//columns,column=idx%columns,range_image=image.reshape(len(el),columns),position=origin,euler_deg=np.asarray(euler_deg))
+def scan(mesh, position, euler_deg=(0,0,0), columns=1024, elevations=None, azimuth_offsets=None, min_range=.3,max_range=50.,noise_std=0.,seed=0,prepared=None,column_window=None):
+    el=np.deg2rad(np.linspace(45,-45,128) if elevations is None else elevations); offsets=np.deg2rad(np.zeros(len(el)) if azimuth_offsets is None else azimuth_offsets); active=np.arange(columns); active=active if column_window is None else active[((active>=column_window[0])&(active<=column_window[1])) if column_window[0]<=column_window[1] else ((active>=column_window[0])|(active<=column_window[1]))]; az=active*2*np.pi/columns+offsets[:,None]; ce=np.cos(el)[:,None]; local=np.stack([ce*np.cos(az),ce*np.sin(az),np.broadcast_to(np.sin(el)[:,None],az.shape)],axis=-1).reshape(-1,3); dirs=Rotation.from_euler('xyz',euler_deg,degrees=True).apply(local); origin=np.asarray(position,dtype=float); tri,bvh=prepare_scene(mesh) if prepared is None else prepared; ranges,faces=cast(origin,dirs,tri,*bvh,max_range); valid=(faces>=0)&(ranges>=min_range); measured=ranges[valid]+np.random.default_rng(seed).normal(0,noise_std,valid.sum()); measured=np.clip(measured,min_range,max_range); idx=np.flatnonzero(valid); ring=idx//len(active); column=active[idx%len(active)]; image=np.full(len(el)*columns,np.nan); image[ring*columns+column]=measured
+    return dict(xyz=origin+dirs[idx]*measured[:,None],xyz_sensor=local[idx]*measured[:,None],range=measured,true_range=ranges[idx],face_id=faces[idx],ring=ring,column=column,range_image=image.reshape(len(el),columns),position=origin,euler_deg=np.asarray(euler_deg))
