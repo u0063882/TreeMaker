@@ -85,7 +85,7 @@ def arc(p):
 def profile(b, locations, diameters):
     b["radii"]=PchipInterpolator(locations,np.asarray(diameters)/2)(arc(b["points"]))
 
-def build(preset,seed):
+def build(preset,seed,full=False):
     rng=np.random.default_rng(np.random.SeedSequence([seed,991]))
     stats=STATS[preset]
     cfg=yaml.safe_load((Path(__file__).parent/"presets"/f"{preset}.yaml").read_text())
@@ -133,11 +133,15 @@ def build(preset,seed):
             d0=sample(stats[j+1],rng); b=dict(points=p,role="scaffold",parent=1)
             profile(b,[0,.1,arc(p)[-1]],[1.06*d0,d0,.2*d0]); branches.append(b)
             records["axes"].append(dict(scaffold=j,near_10cm=d0))
+    if full:
+        from fruiting_wood import populate
+        populate(branches,preset,rng,cfg.get('fruiting_wood',{}))
     return branches,records
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--preset",choices=STATS,default="chandelier")
+    p.add_argument("--full",action="store_true",help="Add mature fruiting wood and basal stubs")
     p.add_argument("--count",type=int,default=6)
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--output",type=Path,default=Path("statistical_framework.html"))
@@ -146,7 +150,7 @@ def main():
     fig=go.Figure(); records=[]
     for i in range(args.count):
         seed=args.seed+i
-        branches,record=build(args.preset,seed)
+        branches,record=build(args.preset,seed,args.full)
         mesh,_=mesh_branches(branches)
         v=mesh.vertices.copy(); v[:,0]+=i*2.0
         f=mesh.faces
@@ -154,7 +158,7 @@ def main():
         records.append(dict(seed=seed,**record))
     fig.update_layout(title=f"{args.preset}: statistical diameter baseline",scene=dict(aspectmode="data",camera=dict(eye=dict(x=.1,y=-2.5,z=.4)),xaxis_title="Along row (m)",yaxis_title="Across row (m)",zaxis_title="Height (m)"))
     fig.write_html(str(args.output))
-    args.output.with_suffix(".json").write_text(json.dumps(dict(preset=args.preset,units="m",samples=records),indent=2))
+    args.output.with_suffix(".json").write_text(json.dumps(dict(preset=args.preset,units="m",full=args.full,samples=records),indent=2))
     print("Saved",args.output)
 
 if __name__=="__main__":
