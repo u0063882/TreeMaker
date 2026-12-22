@@ -68,3 +68,9 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 
 ## Support implementation progress
 - Optional bamboo, end posts and wires implemented with separate support IDs and optional tree ownership. Both orchard demos accept --supports. Provisional layouts only; tests added, execution pending. Next priority: realistic permanent woody frameworks and architecture-specific scaffold rules, before further sensor complexity.
+
+## Material reflectance and OS0 radiometry
+- [ ] Add independent configurable material IDs and near-infrared reflectance properties to scene faces (wood, bamboo, posts, wires, soil, future foliage); propagate to hit labels.
+- [ ] Separate intrinsic material reflectance, simulated received signal and sensor-reported calibrated reflectivity; do not conflate these channels.
+- [ ] Later model range, incidence angle, beam footprint, material scattering, detection thresholds, noise and sensor calibration; preserve ideal geometry-only mode.
+- [ ] Use independent material literature and OS0 documentation, not GreenSpray scans, to establish priors. Do not assign unsupported numerical reflectance values. Prioritize tree architecture before detailed radiometry.
