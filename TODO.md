@@ -9,10 +9,15 @@
 - [x] User-confirmed Windows orchard and stationary Embree execution. Exact Embree timings not yet recorded.
 
 ## P1 — Stabilize and consolidate
-- [ ] Compare Embree and Numba hit masks, ranges, face/semantic labels on analytical targets and representative orchard.
-- [ ] Add regression tests for statistical generator, terrain, post layout and stationary scanner.
+- [x] Analytical first-hit and backend agreement regression tests.
+- [ ] Compare backends on representative full orchard.
+- [x] Statistical generator, terrain, post layout and raycasting regression tests; 23 tests user-confirmed passing.
+- [ ] Expand end-to-end stationary scanner coverage.
 - [ ] Record benchmark environment, memory and Embree build/warm timings.
-- [ ] Review generated-file ignore rules and legacy scripts; migrate stable modules into src/treemaker without breaking working examples.
+- [x] Review ignore rules and migrate stable architecture, geometry, scene and LiDAR modules with compatibility wrappers.
+- [x] Align dependency declarations and isolate Conda from user-site packages.
+- [ ] Review remaining legacy scripts and duplicate presets before removal; retain compatibility for now.
+- [ ] Complete dependency provenance and vulnerability review; preliminary source screening completed.
 - [ ] Resolve remaining warnings and evaluate persistent acceleration cache only if useful.
 
 ## P2 — Calibrated moving acquisition
