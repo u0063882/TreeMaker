@@ -30,10 +30,25 @@ def populate(branches,preset,rng,options=None):
 
     permanent=[i for i,b in enumerate(branches) if b["role"] in ("leader","scaffold")]
     if preset=="chandelier" and rng.random()<cfg["basal_stub_probability"]:
-        b=branches[0]; j=int(rng.integers(max(1,int(.35*len(b["points"]))),max(2,int(.85*len(b["points"])))))
-        add(0,j,"basal_stub",rng.uniform(*cfg["basal_stub_length"]),
-            b["radii"][j]*rng.uniform(*cfg["basal_stub_radius_ratio"]),
-            rng.uniform(65,105),rng.uniform(0,2*np.pi),rng.uniform(.55,.85),.08)
+        # Select a basal arm by its local inclination, not the trunk.
+        candidates=[]
+        for i in permanent:
+            b=branches[i]; p=b["points"]
+            if b["role"]!="leader": continue
+            s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
+            for j in range(1,len(p)-1):
+                if not .06<=s[j]<=.65: continue
+                t=unit(p[j+1]-p[j-1])
+                if abs(t[2])<=.65:
+                    candidates.append((i,j))
+        if candidates:
+            # Choose arm uniformly first, then a point on its basal section.
+            i=int(rng.choice(sorted(set(i for i,j in candidates))))
+            j=int(rng.choice([j for k,j in candidates if k==i]))
+            b=branches[i]
+            add(i,j,"basal_stub",rng.uniform(*cfg["basal_stub_length"]),
+                b["radii"][j]*rng.uniform(*cfg["basal_stub_radius_ratio"]),
+                rng.uniform(55,105),rng.uniform(0,2*np.pi),rng.uniform(.55,.85),.08)
     for i in permanent:
         b=branches[i]; p=b["points"]
         s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
