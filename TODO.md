@@ -59,3 +59,9 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 
 ## Moving acquisition progress
 - Implemented straight constant-speed discrete scan sequences, frame timestamps, cached scene BVH, labelled frame exports and combined visualization. Regression tests added; execution pending. Intra-frame motion remains deferred; next add optional architecture-specific supports and batch generation.
+
+## Future sensor motion perturbations (deferred)
+- [ ] Design a time-dependent six-degree-of-freedom sensor pose interface: nominal trajectory plus configurable translation and rotation perturbations, evaluated at acquisition time (eventually per column/ray).
+- [ ] Add optional seeded, temporally correlated vibration, shaking, pitch/roll/yaw oscillations and occasional bumps; configurable amplitudes, frequencies and correlation times. Default disabled.
+- [ ] Keep true perturbed pose separate from nominal/estimated pose; export both with timestamps to enable distorted reconstruction and ground-truth deskew comparisons.
+- [ ] Test zero-perturbation equivalence and reproducibility. Do not implement now; prioritize supports and basic pipeline. Use independent engineering priors, not GreenSpray measurements.
