@@ -95,6 +95,22 @@ def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
     cfg["architecture"].pop("mature_wood",None)
     cfg["variation"]["height"]=height_variation
     branches=generate(cfg,seed,framework_only=True)
+    # Separate random stream preserves the sampled diameter distributions.
+    gnarl_rng=np.random.default_rng(np.random.SeedSequence([seed,993]))
+    trunk=branches[0]
+    p=trunk["points"]
+    h=p[-1,2]-p[0,2]
+    u=np.clip((p[:,2]-p[0,2])/h,0,1)
+    lean=gnarl_rng.normal(0,.035,2)
+    crooked=gnarl_rng.normal(0,.022,2)
+    def offset(u):
+        u=np.asarray(u)[...,None]
+        return u*lean+np.sin(np.pi*u)*crooked
+    # Translate each permanent axis with its attachment, preserving connectivity.
+    for b in branches[1:]:
+        f=np.clip((b["points"][0,2]-p[0,2])/h,0,1)
+        b["points"][:,:2]+=offset(f)
+    p[:,:2]+=offset(u)
     shape_rng=np.random.default_rng(np.random.SeedSequence([seed,992]))
     bends=[]
     if preset=="chandelier":
@@ -113,7 +129,17 @@ def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
     trunk=branches[0]; d=sample(stats[0],rng); s=arc(trunk["points"])
     a=float(np.interp(.3,trunk["points"][:,2],s))
     profile(trunk,[0,a,s[-1]],[1.08*d,d,.85*d])
-    records={"trunk_30cm":d,"axes":[],"bends":bends}
+    z=trunk["points"][:,2]
+    # Smooth swelling envelope, normalized at the measured height.
+    def swelling(z):
+        return .25*np.exp(-(z/.095)**2)+sum(a*np.exp(-((z-c)/w)**2) for a,c,w in knots)
+    knots=[(gnarl_rng.uniform(.10,.28),gnarl_rng.uniform(.10,.85)*h,gnarl_rng.uniform(.035,.09)) for _ in range(int(gnarl_rng.integers(1,4)))]
+    envelope=swelling(z)-swelling(.3)
+    # Fade irregular taper near the fork to preserve the central continuation.
+    envelope*=np.clip((z[-1]-z)/.10,0,1)
+    trunk["radii"]*=1+envelope
+    trunk["gnarly"]=True
+    records={"trunk_30cm":d,"axes":[],"bends":bends,"trunk_lean_xy":lean.tolist(),"trunk_knots":knots}
     outer_mids=[]
     for b in branches[1:]:
         p=b["points"]; s=arc(p); z=p[:,2]
