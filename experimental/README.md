@@ -6,3 +6,6 @@ Run `python orchard_demo.py --rows 2 --trees 3 --position -1 0 1.5 --position 1 
 
 ## Discrete moving acquisition
 Run `python moving_demo.py` from experimental. Default straight trajectory from (-1.5,0,1.5) to (1.5,0,1.5) m, speed 1.5 m/s, 10 Hz, 512 columns, 21 frames including endpoints. Each frame is static; timestamps are frame times, not true firing times. Outputs include per-frame NPZ labels and poses, combined PLY, scene HTML, mesh and metadata. Use --output with an empty directory for repeat runs. BVH is reused only for an unchanged mesh. No intra-frame motion or calibrated firing timing yet.
+
+## Supports
+Add `--supports` to orchard_demo.py or moving_demo.py. YAML supports.bamboo defines local start/end coordinates and radius (metres); supports.trellis defines row posts and wires. Defaults off. Support faces/returns have tree_id and branch_id -1, organ_type bamboo/post/wire, unique scene support_id, and support_tree_id for bamboo ownership (otherwise -1). Non-support objects have support IDs -1. Layouts are provisional, independent of actual generated tree height. No ties, nodes or crossbars yet.
