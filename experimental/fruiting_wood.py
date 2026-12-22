@@ -4,9 +4,9 @@ from growth import branch_direction, unit
 
 def populate(branches,preset,rng,options=None):
     cfg=dict(basal_stub_probability=.75,basal_stub_length=[.10,.35],
-             basal_stub_radius_ratio=[.22,.43],density=12.,secondary_density=12.,spurlet_probability=.45,
-             length_weights=[.50,.38,.12],
-             length_ranges=[[.035,.12],[.12,.30],[.30,.60]],
+             basal_stub_radius_ratio=[.22,.43],density=18.,secondary_density=15.,spurlet_probability=.45,
+             length_weights=[.35,.43,.22],
+             length_ranges=[[.035,.12],[.12,.30],[.30,.70]],
              renewal_probability=.45)
     cfg.update(options or {})
     def add(parent,j,role,length,radius,angle,phi,tip_ratio,curve=.15):
@@ -57,7 +57,7 @@ def populate(branches,preset,rng,options=None):
         sites=np.sort(np.clip(np.r_[rng.uniform(.10,.98,n//2),rng.choice(centers,n-n//2)+rng.normal(0,.045,n-n//2)],.10,.98))
         phase=rng.uniform(0,2*np.pi); last=-1.
         for k,f in enumerate(sites):
-            if f*s[-1]-last<.035: continue
+            if f*s[-1]-last<.025: continue
             j=min(len(p)-2,int(np.searchsorted(s,f*s[-1])))
             group=rng.choice(3,p=cfg["length_weights"])
             length=rng.uniform(*cfg["length_ranges"][group])
