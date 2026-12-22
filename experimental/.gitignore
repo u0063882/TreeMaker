@@ -8,3 +8,7 @@
 /orchard_output/
 
 /moving_output/
+
+/framework.html
+/full_tree.html
+/tree[0-9]*.html
