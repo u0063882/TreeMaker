@@ -74,3 +74,6 @@ User confirmed continuous meshing runs locally and looks smoother. Prioritize a 
 - [ ] Separate intrinsic material reflectance, simulated received signal and sensor-reported calibrated reflectivity; do not conflate these channels.
 - [ ] Later model range, incidence angle, beam footprint, material scattering, detection thresholds, noise and sensor calibration; preserve ideal geometry-only mode.
 - [ ] Use independent material literature and OS0 documentation, not GreenSpray scans, to establish priors. Do not assign unsupported numerical reflectance values. Prioritize tree architecture before detailed radiometry.
+
+## Architecture revision 1
+- Implemented configurable control-point permanent axes, staggered attachments, taper and scaffold production for chandelier; framework-only HTML inspection and regression test added. Execution and morphology review pending. Next refine scaffold distribution, fruiting wood and spur complexes; then spindle and V-hedge (including configurable four-axis V variant). No GreenSpray measurements used.
