@@ -1,23 +1,25 @@
 # Instructions for coding agents
 
-Read README.md, ideas.md (current implementation specification), and docs/orchard_background.md (historical literature background). Current scope and independence policy in ideas.md supersede earlier calibration suggestions.
+Read README.md, experimental/README.md and TODO.md first. ideas.md and docs/orchard_background.md are historical design/background references; this file and the current roadmap supersede obsolete scope and reference-policy statements.
 
-## Scope and design
-- Implement a single mature winter tree in one hierarchical procedural construction pass. Do not implement annual growth cycles, foliage or LiDAR prematurely.
-- Support free_spindle, chandelier and v_hedge via shared branch generator and configurable training constraints. One, three and four permanent leaders respectively; V has two per side.
-- Keep skeleton persistent and independent of generation, meshing, visualization and export. Support future imported skeletons, shoot growth, pruning and separate scene objects for physical supports; training targets are optional abstract curves/planes.
-- Preserve stable branch IDs, parentage, attachment arc length, centerlines, radii, role, wood class, branch order and pruning ends. Keep role and age independent; do not invent exact ages. Preserve semantic and instance labels on meshes and later point clouds.
+## Active implementation
+- experimental/statistical_framework.py and fruiting_wood.py generate mature winter trees; growth.py and presets provide reusable architecture rules.
+- experimental/meshing.py sweeps continuous branch tubes; statistical_orchard.py builds labelled PyVista scenes with terrain and supports.
+- experimental/lidar.py provides Numba and Embree first-hit backends; stationary_scan.py is the current calibrated scan entry point.
+- Older src/treemaker and experimental demos remain runnable prototypes. Do not delete or migrate them without a deliberate compatibility plan.
+- Prioritize robust geometry and acquisition before seasonal growth or detailed optical physics. Explicit pruning-cut geometry/labels are not required.
 
-## Scientific conventions
-- SI units; X along row, Y across row, Z up, trunk base origin. Explicit angle units; distinguish diameter from radius.
-- Use explicit parameter objects and seeded NumPy Generator, no global random state. Record resolved parameters, seed, tree identity and generator version.
-- Treat unknown values as configurable engineering priors, not empirical distributions. Document sources and assumptions. Use natural asymmetry and coupled biological/geometric constraints.
-- Never use reserved GreenSpray scans, labels, derived statistics or publications reporting those measurements to fit or tune generation. Do not tune against real test performance. Use independent literature and domain randomization; split synthetic data by underlying tree identity.
-- Do not claim calibrated biological realism or sensor fidelity.
+## Scientific and geometry conventions
+- SI units, X along row, Y across row, Z up; explicit degrees versus radians and radius versus diameter.
+- Seeded NumPy generators; preserve reproducibility and independent random streams for morphology, layout and terrain.
+- Preserve tree ID, local branch ID, parentage, role, support ID and face-to-hit correspondence. Never silently reorder faces or merge labels. Supports and ground are not tree wood.
+- User permits qualitative morphology and approximate proportions from orchard imagery and aggregate manual field measurements for statistical priors. No exact reference-tree reconstruction, reserved scan/annotation fitting or tuning against real test performance. Document image-informed and measurement-informed synthesis, small samples and provisional priors.
+- Sensor metadata is permitted for acquisition configuration. Do not commit raw metadata with serial numbers/network settings, private photos, raw scans, individual measurement records, large generated meshes or secrets without explicit approval.
+- Split synthetic datasets by underlying tree identity. Do not claim validated biological or optical realism.
 
-## Library-first implementation
-Use NumPy, SciPy, PyVista/VTK, PyYAML and pytest initially. Prefer existing library functionality over custom numerical, geometric, meshing, visualization and I/O algorithms. Use PyVista variable-radius tube filter with absolute radii, verify with tests. Add Trimesh/Manifold3D, Open3D or other dependencies only when needed. Keep optional backends modular. Avoid GUI requirements in core and tests.
-Use small typed functions/dataclasses, src/treemaker/, tests/, examples/, packaged presets and pyproject.toml. Avoid unnecessary abstractions. Implement orchard-specific logic ourselves. Keep labelled VTP output and skeleton metadata. Document overlap, watertightness and volume/area limitations; never silently lose labels.
+## Engineering
+Use library-first solutions, small modular functions, configurable defaults and headless tests. Preserve existing CLI compatibility where practical. Embree is the stationary default; Numba remains an alternative. Reuse prepared geometry across scans. Benchmark build, cold and warm scan times separately. Keep full geometry unless simplification is explicitly evaluated.
+Maintain separate true and measured coordinates when adding noise; distinguish reflectance, received signal and reported reflectivity. Moving acquisition must eventually evaluate pose at column time, not merely frame time.
 
-## Validation and workflow
-Test deterministic generation and variation across seeds, connected acyclic skeleton, correct leader counts, valid attachments, positive radii, finite vertices, valid face indices, nondegenerate triangles, absolute tube radius, architecture constraints and label preservation through export. Include headless tests and runnable examples. Report tests actually run and limitations. Keep changes focused, update docs when defaults change. Do not commit raw scans, private photos, large generated meshes or secrets without explicit approval.
+## Validation
+Test deterministic generation, geometry validity, label preservation, analytical ray hits, backend agreement, calibrated angle/window indexing, and pose conventions. Report actual tests and user-confirmed runs separately from untested changes. Update docs when defaults change. Keep changes focused and avoid destructive cleanup without approval.
