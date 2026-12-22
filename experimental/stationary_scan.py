@@ -5,13 +5,14 @@ import time
 import numpy as np
 import pyvista as pv
 import trimesh
-from lidar import scan
+from lidar import scan, prepare_scene
 from statistical_orchard import ROLES, COLORS
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--scene",type=Path,default=Path("orchard_8x8.vtp"))
     p.add_argument("--xy",type=float,nargs=2,help="Sensor world X Y in metres")
+    p.add_argument("--yaw",type=float,default=90.,help="Sensor yaw in degrees; default window faces across row")
     p.add_argument("--height",type=float,default=2.)
     p.add_argument("--columns",type=int,choices=[512,1024,2048],default=None)
     p.add_argument("--max-range",type=float,default=50.)
@@ -61,7 +62,14 @@ def main():
     print("Sensor position:",position,flush=True)
     print(f"Tracing {128*columns:,} rays against {len(faces):,} triangles...",flush=True)
     t=time.perf_counter()
-    result=scan(mesh,position,columns=columns,max_range=args.max_range,**options)
+    prepared=prepare_scene(mesh)
+    print(f"Acceleration structure: {time.perf_counter()-t:.2f} s",flush=True)
+    tscan=time.perf_counter()
+    result=scan(mesh,position,euler_deg=(0,0,args.yaw),columns=columns,max_range=args.max_range,prepared=prepared,column_window=window,**options)
+    print(f"First scan (including JIT): {time.perf_counter()-tscan:.2f} s",flush=True)
+    tscan=time.perf_counter()
+    result=scan(mesh,position,euler_deg=(0,0,args.yaw),columns=columns,max_range=args.max_range,prepared=prepared,column_window=window,**options)
+    print(f"Warm scan: {time.perf_counter()-tscan:.2f} s",flush=True)
     if window is not None:
         start,end=window
         col=result["column"]
