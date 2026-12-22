@@ -6,7 +6,19 @@ build-backend = "setuptools.build_meta"
 name = "treemaker"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26,<3", "scipy>=1.11,<2", "pyvista>=0.44,<1", "PyYAML>=6,<7"]
+dependencies = [
+    "numpy>=1.26,<3",
+    "scipy>=1.11,<2",
+    "pyvista>=0.44,<1",
+    "PyYAML>=6,<7",
+    "trimesh>=4,<5",
+    "numba>=0.60,<1",
+    "embreex",
+]
+
+[project.optional-dependencies]
+visualization = ["plotly>=5,<7", "matplotlib>=3.8,<4"]
+test = ["pytest>=8,<10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
