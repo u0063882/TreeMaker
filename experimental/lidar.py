@@ -44,10 +44,30 @@ def cast(origin, dirs, tri, lo,hi,nodes,order,maxrange):
         if faces[i]>=0: ranges[i]=best
     return ranges,faces
 
-def prepare_scene(mesh):
+def prepare_scene(mesh, backend='numba'):
+    if backend == 'embree':
+        from embreex import rtcore_scene, mesh_construction
+        scene = rtcore_scene.EmbreeScene()
+        geometry = mesh_construction.TriangleMesh(scene, np.ascontiguousarray(mesh.vertices, dtype=np.float32), np.ascontiguousarray(mesh.faces, dtype=np.int32))
+        scene.run(np.zeros((1,3), dtype=np.float32), np.array([[1,0,0]], dtype=np.float32))
+        return ('embree', scene, geometry)
+    if backend != 'numba': raise ValueError('unknown backend')
     tri=np.asarray(mesh.triangles,dtype=float)
     return tri,build_bvh(tri)
 
+def cast_prepared(prepared, origin, dirs, maxrange):
+    if isinstance(prepared[0], str):
+        _, scene, geometry = prepared
+        origins = np.ascontiguousarray(np.broadcast_to(origin, dirs.shape), dtype=np.float32)
+        directions = np.ascontiguousarray(dirs, dtype=np.float32)
+        hit = scene.run(origins, directions, output=1)
+        faces = np.asarray(hit["primID"], dtype=np.int64)
+        ranges = np.asarray(hit["tfar"], dtype=float)
+        valid = (faces >= 0) & (ranges > 1e-8) & (ranges < maxrange)
+        return np.where(valid, ranges, np.inf), np.where(valid, faces, -1)
+    tri,bvh=prepared
+    return cast(origin,dirs,tri,*bvh,maxrange)
+
 def scan(mesh, position, euler_deg=(0,0,0), columns=1024, elevations=None, azimuth_offsets=None, min_range=.3,max_range=50.,noise_std=0.,seed=0,prepared=None,column_window=None):
-    el=np.deg2rad(np.linspace(45,-45,128) if elevations is None else elevations); offsets=np.deg2rad(np.zeros(len(el)) if azimuth_offsets is None else azimuth_offsets); active=np.arange(columns); active=active if column_window is None else active[((active>=column_window[0])&(active<=column_window[1])) if column_window[0]<=column_window[1] else ((active>=column_window[0])|(active<=column_window[1]))]; az=active*2*np.pi/columns+offsets[:,None]; ce=np.cos(el)[:,None]; local=np.stack([ce*np.cos(az),ce*np.sin(az),np.broadcast_to(np.sin(el)[:,None],az.shape)],axis=-1).reshape(-1,3); dirs=Rotation.from_euler('xyz',euler_deg,degrees=True).apply(local); origin=np.asarray(position,dtype=float); tri,bvh=prepare_scene(mesh) if prepared is None else prepared; ranges,faces=cast(origin,dirs,tri,*bvh,max_range); valid=(faces>=0)&(ranges>=min_range); measured=ranges[valid]+np.random.default_rng(seed).normal(0,noise_std,valid.sum()); measured=np.clip(measured,min_range,max_range); idx=np.flatnonzero(valid); ring=idx//len(active); column=active[idx%len(active)]; image=np.full(len(el)*columns,np.nan); image[ring*columns+column]=measured
+    el=np.deg2rad(np.linspace(45,-45,128) if elevations is None else elevations); offsets=np.deg2rad(np.zeros(len(el)) if azimuth_offsets is None else azimuth_offsets); active=np.arange(columns); active=active if column_window is None else active[((active>=column_window[0])&(active<=column_window[1])) if column_window[0]<=column_window[1] else ((active>=column_window[0])|(active<=column_window[1]))]; az=active*2*np.pi/columns+offsets[:,None]; ce=np.cos(el)[:,None]; local=np.stack([ce*np.cos(az),ce*np.sin(az),np.broadcast_to(np.sin(el)[:,None],az.shape)],axis=-1).reshape(-1,3); dirs=Rotation.from_euler('xyz',euler_deg,degrees=True).apply(local); origin=np.asarray(position,dtype=float); prepared=prepare_scene(mesh) if prepared is None else prepared; ranges,faces=cast_prepared(prepared,origin,dirs,max_range); valid=(faces>=0)&(ranges>=min_range); measured=ranges[valid]+np.random.default_rng(seed).normal(0,noise_std,valid.sum()); measured=np.clip(measured,min_range,max_range); idx=np.flatnonzero(valid); ring=idx//len(active); column=active[idx%len(active)]; image=np.full(len(el)*columns,np.nan); image[ring*columns+column]=measured
     return dict(xyz=origin+dirs[idx]*measured[:,None],xyz_sensor=local[idx]*measured[:,None],range=measured,true_range=ranges[idx],face_id=faces[idx],ring=ring,column=column,range_image=image.reshape(len(el),columns),position=origin,euler_deg=np.asarray(euler_deg))
