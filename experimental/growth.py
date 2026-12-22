@@ -13,7 +13,7 @@ def branch_direction(tangent, angle_deg, azimuth):
     angle=np.deg2rad(angle_deg)
     return unit(np.cos(angle)*t+np.sin(angle)*(np.cos(azimuth)*n+np.sin(azimuth)*b))
 
-def generate(cfg, seed=42):
+def generate(cfg, seed=42, framework_only=False):
     rng=np.random.default_rng(seed); branches=[]
     H,F,W=(cfg[k] for k in ('height','fork','wall'))
     architecture=cfg.get('architecture',{})
@@ -31,12 +31,32 @@ def generate(cfg, seed=42):
     def add(p,r,role,parent=-1):
         branches.append(dict(points=p,radii=np.linspace(r,r*(.65 if role=='stub' else .2),len(p)),role=role,parent=parent)); return len(branches)-1
     z=np.linspace(0,F,30); add(np.c_[.01*np.sin(z*3),.008*np.sin(z*4),z],trunk_radius,'trunk'); branches[0]['radii']=np.linspace(trunk_radius,trunk_radius*.048/.065,len(z))
-    for target, across in targets:
-        o=branches[0]['points'][-1 if target==0 and across==0 else -4]; u=np.linspace(0,1,100)
-        x=o[0]+PchipInterpolator([0,.18,.4,1],[0,.65*target,target,target+rng.uniform(-.04,.04)])(u)+.018*np.sin(12*u)*np.sin(np.pi*u)
-        y=o[1]+PchipInterpolator([0,.18,.4,1],[0,.65*across,across,across])(u)+.025*np.sin(9*u)*np.sin(np.pi*u); z=o[2]+(H*rng.uniform(.95,1)-o[2])*u
-        add(np.c_[x,y,z],trunk_radius*architecture.get('leader_radius_ratio',.51 if target or across else .60),'leader',0)
+    framework=architecture.get('framework')
+    if framework:
+        for axis in framework:
+            parent=axis.get('parent',0)
+            b=branches[parent]; fraction=axis.get('attach',1.)
+            j=int(round(fraction*(len(b['points'])-1)))
+            origin=b['points'][j]
+            controls=np.asarray(axis['controls'],dtype=float).copy()
+            # Relative X/Y offsets in metres, Z fraction of remaining tree height.
+            controls[:,2]*=(H-origin[2])*rng.uniform(.94,1.)
+            controls[1:,0]+=rng.normal(0,axis.get('jitter',.025),len(controls)-1)
+            controls[1:,1]+=rng.normal(0,axis.get('jitter',.025),len(controls)-1)
+            t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(controls,axis=0),axis=1))]
+            p=origin+PchipInterpolator(t,controls,axis=0)(np.linspace(0,t[-1],max(3,int(t[-1]/.025)+1)))
+            radius=b['radii'][j]*axis.get('radius_ratio',.7)
+            k=add(p,radius,axis.get('role','leader'),parent)
+            arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]/t[-1]
+            branches[k]['radii']=radius*np.interp(arc,[0,.15,.55,1],axis.get('taper',[1,.86,.55,.13]))
+    else:
+        for target, across in targets:
+            o=branches[0]['points'][-1 if target==0 and across==0 else -4]; u=np.linspace(0,1,100)
+            x=o[0]+PchipInterpolator([0,.18,.4,1],[0,.65*target,target,target+rng.uniform(-.04,.04)])(u)+.018*np.sin(12*u)*np.sin(np.pi*u)
+            y=o[1]+PchipInterpolator([0,.18,.4,1],[0,.65*across,across,across])(u)+.025*np.sin(9*u)*np.sin(np.pi*u); z=o[2]+(H*rng.uniform(.95,1)-o[2])*u
+            add(np.c_[x,y,z],trunk_radius*architecture.get('leader_radius_ratio',.51 if target or across else .60),'leader',0)
     for rule in cfg['productions']:
+        if framework_only and rule['role']!='scaffold': continue
         for i,b in list(enumerate(branches)):
             if b['role'] not in rule['parents']: continue
             pts=b['points']; arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]; n=rng.poisson(.8*arc[-1]*rule['density']*density_scale)
@@ -46,6 +66,8 @@ def generate(cfg, seed=42):
             accepted=0
             for s in (.1+(np.arange(n)+rng.uniform(.15,.85,n))*.8/max(n,1))*arc[-1]:
                 j=min(np.searchsorted(arc,s),len(pts)-1); origin=pts[j]
+                lo,hi=rule.get('height_band',[0,1.1])
+                if not lo<=origin[2]/H<=hi: continue
                 if arc[j]-last_s<spacing: continue
                 if 'angle_deg' in rule:
                     tangent=pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]
@@ -59,7 +81,8 @@ def generate(cfg, seed=42):
                 for _ in range(steps):
                     noise=.8*noise+.2*rng.normal(size=3); dist,k=index.query(p); avoid=np.zeros(3)
                     if 1e-8<dist<.035 and np.linalg.norm(p-origin)>.025: avoid=.3*(1-dist/.035)*unit(p-cloud[k])
-                    d=unit(d+rule['noise']*noise+np.array([0,-rule['plane']*p[1]/W,rule['upward']])+avoid); q=p+ds*d
+                    bend=rule.get('tip_uplift',0)*len(path)/steps
+                    d=unit(d+np.array([0,0,bend])+rule['noise']*noise+np.array([0,-rule['plane']*p[1]/W,rule['upward']])+avoid); q=p+ds*d
                     if abs(q[1])>W or abs(q[0])>envelope or q[2]<.15 or q[2]>H+.1: break
                     path.append(q.copy()); p=q
                 if len(path)>=3:
