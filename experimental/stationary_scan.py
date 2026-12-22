@@ -13,9 +13,10 @@ def main():
     p.add_argument("--scene",type=Path,default=Path("orchard_8x8.vtp"))
     p.add_argument("--xy",type=float,nargs=2,help="Sensor world X Y in metres")
     p.add_argument("--height",type=float,default=2.)
-    p.add_argument("--columns",type=int,choices=[512,1024,2048],default=1024)
+    p.add_argument("--columns",type=int,choices=[512,1024,2048],default=None)
     p.add_argument("--max-range",type=float,default=50.)
     p.add_argument("--calibration",type=Path,help="Ouster metadata JSON containing beam_altitude_angles and beam_azimuth_angles")
+    p.add_argument("--full-azimuth",action="store_true",help="Ignore metadata acquisition window")
     p.add_argument("--output",type=Path,default=Path("stationary_scan"))
     p.add_argument("--no-show",action="store_true")
     args=p.parse_args()
@@ -39,9 +40,17 @@ def main():
     faces=scene.faces.reshape(-1,4)[:,1:]
     mesh=trimesh.Trimesh(vertices=scene.points,faces=faces,process=False)
     options={}
+    columns=args.columns or 1024
+    window=None
     if args.calibration:
         import json
         meta=json.loads(args.calibration.read_text())
+        fmt=meta.get("lidar_data_format",{})
+        native_columns=int(fmt.get("columns_per_frame",2048))
+        columns=args.columns or native_columns
+        if not args.full_azimuth and "column_window" in fmt:
+            if columns!=native_columns: p.error("metadata window requires native column count or --full-azimuth")
+            window=fmt["column_window"]
         intr=meta.get("beam_intrinsics",meta)
         el=np.asarray(intr["beam_altitude_angles"],dtype=float)
         az=np.asarray(intr["beam_azimuth_angles"],dtype=float)
@@ -50,9 +59,20 @@ def main():
         # Ouster beam azimuth corrections use the opposite sign to our CCW convention.
         options=dict(elevations=el,azimuth_offsets=-az)
     print("Sensor position:",position,flush=True)
-    print(f"Tracing {128*args.columns:,} rays against {len(faces):,} triangles...",flush=True)
+    print(f"Tracing {128*columns:,} rays against {len(faces):,} triangles...",flush=True)
     t=time.perf_counter()
-    result=scan(mesh,position,columns=args.columns,max_range=args.max_range,**options)
+    result=scan(mesh,position,columns=columns,max_range=args.max_range,**options)
+    if window is not None:
+        start,end=window
+        col=result["column"]
+        keep=(col>=start)&(col<=end) if start<=end else (col>=start)|(col<=end)
+        for key in ["xyz","xyz_sensor","range","true_range","face_id","ring","column"]:
+            result[key]=result[key][keep]
+        active=np.arange(columns)
+        active=(active>=start)&(active<=end) if start<=end else (active>=start)|(active<=end)
+        result["range_image"][:,~active]=np.nan
+    result["columns_per_frame"]=columns
+    result["column_window"]=np.asarray(window if window is not None else [0,columns-1])
     for key in ["tree_id","branch_id","organ_type","support_id"]:
         result[key]=np.asarray(scene.cell_data[key])[result["face_id"]]
     result["ground_z"]=position[2]-args.height
