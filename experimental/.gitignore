@@ -12,3 +12,24 @@
 /framework.html
 /full_tree.html
 /tree[0-9]*.html
+
+# Generated geometry, visualization and scan exports
+/*.vtp
+/*.vtu
+/*.html
+/orchard_*.json
+/statistical_framework.json
+/stationary_scan*.json
+
+# Local sensor metadata and reference material
+/OS-*.json
+/OS0*.json
+/metadata.json
+/private/
+/local_data/
+/outputs/
+/*.webp
+/*.jpg
+/*.jpeg
+/*.xlsx
+/*.pcap
