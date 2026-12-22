@@ -36,6 +36,10 @@ def generate(cfg, seed=42, framework_only=False):
         for axis in framework:
             parent=axis.get('parent',0)
             b=branches[parent]; fraction=axis.get('attach',1.)
+            if isinstance(fraction,(list,tuple)):
+                lo,hi=fraction
+                if not 0<=lo<=hi<=1: raise ValueError('Invalid attachment range')
+                fraction=rng.uniform(lo,hi)
             j=int(round(fraction*(len(b['points'])-1)))
             origin=b['points'][j]
             controls=np.asarray(axis['controls'],dtype=float).copy()
