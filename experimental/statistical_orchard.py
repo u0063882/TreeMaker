@@ -27,6 +27,8 @@ def build_scene(args):
     cfg=yaml.safe_load((Path(__file__).parent/"presets"/f"{args.preset}.yaml").read_text())
     support_cfg=cfg.get("supports",{})
     parts=[]; records=[]; sid=0
+    layout_rng=np.random.default_rng(np.random.SeedSequence([args.seed,994]))
+    row_offsets=layout_rng.uniform(-args.row_jitter,args.row_jitter,args.rows)
     def support(mesh,role,origin):
         nonlocal sid
         n=len(mesh.faces)
@@ -35,19 +37,22 @@ def build_scene(args):
     for i in range(args.rows*args.count):
         row,col=divmod(i,args.count)
         origin=np.array([col*args.tree_spacing,row*args.row_spacing,0.])
+        nominal=origin.copy()
+        origin[0]+=layout_rng.uniform(-args.plant_jitter_x,args.plant_jitter_x)
+        origin[1]+=row_offsets[row]+layout_rng.uniform(-args.plant_jitter_y,args.plant_jitter_y)
         seed=args.seed+i
         branches,record=build(args.preset,seed,not args.framework_only,args.height_variation,args.bend_probability)
         mesh,labels=mesh_branches(branches,sides=6 if args.preview else 12,bark=args.bark and not args.preview,seed=seed)
         roles=np.array([ROLES.index(b["role"]) for b in branches])[labels]
         parts.append(poly(mesh,origin,i,labels,roles))
-        records.append(dict(tree_id=i,row=row,column=col,origin=origin.tolist(),seed=seed,**record))
+        records.append(dict(tree_id=i,row=row,column=col,origin=origin.tolist(),nominal_origin=nominal.tolist(),seed=seed,**record))
         if not args.no_supports:
             for m,role in tree_supports(support_cfg,origin): support(m,role,np.zeros(3))
         print(f"Tree {i+1}/{args.rows*args.count}",flush=True)
     if not args.no_supports:
         half=(args.count-1)*args.tree_spacing/2
         for row in range(args.rows):
-            for m,role in row_supports(support_cfg.get("trellis",{}),row*args.row_spacing,half):
+            for m,role in row_supports(support_cfg.get("trellis",{}),row*args.row_spacing+row_offsets[row],half):
                 support(m,role,np.array([half,0,0]))
     if not args.no_ground:
         import trimesh
@@ -65,6 +70,9 @@ def main():
     p.add_argument("--count",type=int,default=8)
     p.add_argument("--tree-spacing",type=float,default=1.5)
     p.add_argument("--row-spacing",type=float,default=3.5)
+    p.add_argument("--plant-jitter-x",type=float,default=.10,help="Maximum along-row planting deviation in metres")
+    p.add_argument("--plant-jitter-y",type=float,default=.05,help="Maximum across-row planting deviation in metres")
+    p.add_argument("--row-jitter",type=float,default=.04,help="Maximum shared row offset in metres")
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--height-variation",type=float,default=.025)
     p.add_argument("--bend-probability",type=float,default=.12)
@@ -77,6 +85,7 @@ def main():
         scene=pv.read(args.load)
     else:
         if min(args.rows,args.count)<1 or min(args.tree_spacing,args.row_spacing)<=0: p.error("positive counts and spacing required")
+        if not 0<=args.plant_jitter_x<args.tree_spacing/2 or not 0<=args.plant_jitter_y or not 0<=args.row_jitter or args.plant_jitter_y+args.row_jitter>=args.row_spacing/2: p.error("invalid planting jitter")
         if not 0<=args.height_variation<=.15 or not 0<=args.bend_probability<=1: p.error("invalid variation or probability")
         if args.output.suffix.lower()!=".vtp": p.error("output must end in .vtp")
         scene,records=build_scene(args)
