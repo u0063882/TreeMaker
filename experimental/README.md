@@ -1,19 +1,37 @@
-# Experimental TreeMaker growth and OS0 simulator
-Python 3.11 recommended. Install numpy scipy trimesh numba pyyaml plotly matplotlib via pip, then run python demo.py. The YAML controls ordered production rules; growth.py uses correlated noise, upward bias, plane attraction and approximate nearest-centerline avoidance. Framework leaders still use interpolated targets. Meshes are overlapping cylinders. lidar.scan accepts a Trimesh in metres, world position and XYZ Euler angles in degrees, columns, optional elevation and azimuth arrays in degrees, range limits and Gaussian range noise. Local +X is azimuth zero, +Z up, azimuth increases toward +Y; this is a simulator convention, not Ouster packet indexing. Returns are nearest geometric intersections, not strongest optical returns. Default 128 uniformly spaced elevations +/-45 degrees, 1024 columns, 0.3–50 m, no noise. No beam divergence, reflectance, motion or calibration offsets by default. NPZ preserves organized range image (NaN misses), hit points in both frames, ring, column, face and branch IDs. PLY is geometry only. face_branch_ids.npy refers to original mesh face order; load with process=False to preserve it. Demo tests a box at known range and minimum-range rejection. No GreenSpray data used. Ouster reference: https://data.ouster.io/downloads/datasheets/datasheet-rev06-v2p3-os0.pdf
+# Experimental TreeMaker — active orchard and LiDAR workflow
 
-## Orchard pipeline
-Run `python orchard_demo.py --rows 2 --trees 3 --position -1 0 1.5 --position 1 0 1.5` from experimental. Outputs in orchard_output include scene.html, mesh, face labels, individual NPZ/PLY scans and metadata. X along row, Y across row, Z up; tree IDs zero-based, branch IDs local to tree, ground IDs -1. Positions are static snapshots, not a moving scan. Presets remain provisional geometry placeholders. Custom output directories should be kept outside Git.
+Install root requirements in Python 3.11. Run commands from experimental/.
 
-## Discrete moving acquisition
-Run `python moving_demo.py` from experimental. Default straight trajectory from (-1.5,0,1.5) to (1.5,0,1.5) m, speed 1.5 m/s, 10 Hz, 512 columns, 21 frames including endpoints. Each frame is static; timestamps are frame times, not true firing times. Outputs include per-frame NPZ labels and poses, combined PLY, scene HTML, mesh and metadata. Use --output with an empty directory for repeat runs. BVH is reused only for an unchanged mesh. No intra-frame motion or calibrated firing timing yet.
+## Generate and inspect
+```bash
+python statistical_orchard.py --bark
+python statistical_orchard.py --load orchard_8x8.vtp
+```
+Default 8 rows x 8 trees, 3.5 m row spacing, 1.5 m tree spacing, seed 42, chandelier. Use --preset spindle or v_hedge for provisional alternatives. --rows, --count, --tree-spacing, --row-spacing, --seed, --output, --preview, --framework-only, --no-show, --no-supports and --no-ground control generation. Preview reduces mesh detail. Bark is optional. Ground amplitude defaults to 0.08 m; --ground-amplitude 0 gives flat ground. Planting jitter defaults to +/-0.10 m X, +/-0.05 m Y and row offset +/-0.04 m. --post-every defaults to four trees between posts, with end anchors retained. Trees and posts follow local terrain; wires remain straight.
 
-## Supports
-Add `--supports` to orchard_demo.py or moving_demo.py. YAML supports.bamboo defines local start/end coordinates and radius (metres); supports.trellis defines row posts and wires. Defaults off. Support faces/returns have tree_id and branch_id -1, organ_type bamboo/post/wire, unique scene support_id, and support_tree_id for bamboo ownership (otherwise -1). Non-support objects have support IDs -1. Layouts are provisional, independent of actual generated tree height. No ties, nodes or crossbars yet.
+Outputs: labelled binary VTP and JSON sidecar with generation settings and tree records. Keep both together. Meshes are overlapping continuous tubes, not watertight unions. Statistical diameter priors use aggregate circumference measurements (6 chandelier, 6 spindle, 7 V-hedge trees), not individual reconstructions. Other dimensions and fruiting rules are provisional. Chandelier is most developed.
 
-## Architecture inspection
-`python framework_demo.py --preset chandelier` exports framework.html without LiDAR. Add --full to include all branch categories, --seed to vary individuals, and --output to choose HTML filename. Optional architecture.framework entries define parent index, attachment fraction, relative XY control points in metres and Z as a fraction of remaining tree height, radius ratio and taper. Scaffold productions can use height_band and tip_uplift. The chandelier revision is an unvalidated engineering hypothesis, not a fit to acquisition data. Other presets retain the previous framework.
+## Stationary OS0
+```bash
+python stationary_scan.py --calibration path/to/metadata.json
+```
+Default scene orchard_8x8.vtp; --scene selects another. Default position is central alley midpoint, 2 m above local ground; --xy X Y and --height override. --yaw defaults to 90 degrees, level sensor. --backend embree (default) or numba; --no-show for benchmarking. --output selects output stem. Without metadata: 128 uniformly spaced elevations +/-45 degrees, 1024 columns, 360 degrees. With metadata: beam altitude and azimuth angles, native columns and inclusive column window. --full-azimuth overrides window; --columns supports 512/1024/2048, native resolution required when retaining metadata window. Default range 0.3–50 m, no noise.
 
-Chandelier mature-wood revision: optional architecture.mature_wood controls correlated radius variation and attachment swelling; production rules support clustered sites, attachment_span and tip_radius_ratio. Parameters are provisional, informed by qualitative orchard imagery, not individual tree reconstruction or calibrated metric measurements.
+The project sensor metadata describes OS0-128, 2048x10 and columns 512–1536 inclusive (131,200 rays). Keep original metadata local. The simulator uses +X azimuth zero, +Z up and CCW azimuth toward +Y; azimuth offsets are negated from metadata. Complete Ouster coordinate transforms, beam origin offset, firing timing and dual returns remain unimplemented. Current yaw aligns the window boundary with the row under simulator conventions; verify physical mounting before claiming calibration fidelity.
 
-## RGB architecture overlay
-Run `python architecture_viewer.py "C:/path/to/reference.webp" --preset chandelier --seed 42` from experimental. Interactive Matplotlib window with manual perspective alignment, centerlines or projected triangles, and trunk/main axes/scaffolds layers. Images remain local. Camera parameters are approximate, not calibrated; triangle transparency may accumulate. No fitting or reconstruction is performed.
+Embree uses indexed float32 geometry; Numba uses a median-split BVH. Both return first geometric hits; no beam divergence, reflectivity or optical detection. Prepared scenes can be reused only for unchanged geometry. Preserve face order (Trimesh process=False). Backend numerical agreement still needs regression tests.
+
+Outputs stationary_scan.vtp and stationary_scan.npz: world and sensor XYZ (NPZ), range and true range, face ID, ring, column, organized range image (NaN for misses/inactive columns), pose, labels and benchmark timings. VTP point colors are displayed by world Z, not semantic truth. Labels: tree_id, branch_id (local to tree), organ_type (index into statistical_orchard.ROLES), support_id; nonapplicable IDs -1. Current statistical pipeline does not export support ownership. Mesh and cloud views are synchronized.
+
+Benchmark reports loading/setup, acceleration build, cold and warm scans, throughput and total elapsed including exports. User-reported Numba baseline: 17,053,656 triangles, 131,200 rays, build 154.48 s, warm 0.34 s, 67,937 returns. Embree confirmed substantially faster by user; exact timings pending.
+
+## Other scripts (legacy or inspection)
+- framework_demo.py: rule-based architecture HTML, --full for fruiting branches.
+- statistical_framework.py: statistical tree HTML inspection; --full, --count, --preset, --bark, --preview.
+- architecture_viewer.py and architecture_editor.py: local manual image overlay/annotation, not calibrated reconstruction.
+- demo.py: original single-tree rule-based mesh and scan, --legacy selects overlapping cylinders.
+- orchard_demo.py: older multi-tree static scans, --supports optional.
+- moving_demo.py: older discrete straight trajectory with frame timestamps, not integrated with statistical orchard; no intra-frame motion.
+- growth.py, presets/, meshing.py, supports.py, fruiting_wood.py, lidar.py and trajectory.py provide reusable components.
+
+Keep generated files and private references outside Git. See root TODO.md for consolidation and moving acquisition priorities.
