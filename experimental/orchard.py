@@ -53,5 +53,4 @@ def build_orchard(cfg, rows=2, trees_per_row=3, row_spacing=3.5,
                      branch_id=np.asarray(branch_ids,dtype=np.int64),
                      organ_type=np.asarray(roles),support_id=np.asarray(support_ids,dtype=np.int64),support_tree_id=np.asarray(support_tree_ids,dtype=np.int64)),instances
 
-def label_scan(scan, face_labels):
-    return {**scan,**{k:v[scan["face_id"]] for k,v in face_labels.items()}}
+from treemaker.lidar.labels import label_scan
