@@ -13,3 +13,5 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 treemaker = ["presets/*.yaml"]
+
+"treemaker.architecture" = ["presets/*.yaml"]
