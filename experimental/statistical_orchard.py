@@ -80,11 +80,11 @@ def build_scene(args):
                     center=m.vertices.mean(axis=0)+shift
                     shift[2]=elevation(*center[:2])
                 support(m,role,shift)
-            # Intermediate posts at nominal tree stations 4, 8, 12, ...
+            # Intermediate posts in gaps after groups of four trees.
             # End anchors remain outside the planted row.
             trellis=support_cfg.get("trellis",{})
-            for station in range(args.post_every,args.count+1,args.post_every):
-                px=(station-1)*args.tree_spacing
+            for station in range(args.post_every,args.count,args.post_every):
+                px=(station-.5)*args.tree_spacing
                 for offset in trellis.get("post_offsets",[0]):
                     py=row*args.row_spacing+row_offsets[row]+offset
                     z=elevation(px,py)
@@ -112,7 +112,7 @@ def main():
     p.add_argument("--plant-jitter-y",type=float,default=.05,help="Maximum across-row planting deviation in metres")
     p.add_argument("--row-jitter",type=float,default=.04,help="Maximum shared row offset in metres")
     p.add_argument("--ground-amplitude",type=float,default=.08,help="Maximum terrain elevation deviation in metres")
-    p.add_argument("--post-every",type=int,default=4,help="Intermediate post interval in tree stations")
+    p.add_argument("--post-every",type=int,default=4,help="Number of trees between trellis posts")
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--height-variation",type=float,default=.025)
     p.add_argument("--bend-probability",type=float,default=.12)
