@@ -97,22 +97,31 @@ def build(preset,seed):
     a=float(np.interp(.3,trunk["points"][:,2],s))
     profile(trunk,[0,a,s[-1]],[1.08*d,d,.85*d])
     records={"trunk_30cm":d,"axes":[]}
+    outer_mids=[]
     for b in branches[1:]:
         p=b["points"]; s=arc(p); z=p[:,2]
         central=preset=="spindle" or (preset=="chandelier" and abs(p[-1,0])<.2)
         if central:
             mid=sample(stats[-1],rng) if preset=="spindle" else sample(stats[2],rng)*1.25
-            base=max(mid*1.1,.85*d if preset=="spindle" else .62*d)
+            base=.85*d if preset=="chandelier" else max(mid*1.1,.85*d)
             near=None
         else:
             near=sample(stats[1],rng); mid=sample(stats[2],rng)
             mid=min(mid,.98*near); base=near*1.06
+            outer_mids.append(mid)
         at=float(np.interp(1.6,z,s))
         if near is None:
-            profile(b,[0,at,s[-1]],[base,mid,.22*mid])
+            profile(b,[0,at,s[-1]],[base,mid,(rng.uniform(.65,.9) if preset=="chandelier" else .22)*mid])
         else:
-            profile(b,[0,.1,at,s[-1]],[base,near,mid,.22*mid])
+            profile(b,[0,.1,at,s[-1]],[base,near,mid,(rng.uniform(.65,.9) if preset=="chandelier" else .22)*mid])
         records["axes"].append(dict(central=bool(central),near_10cm=near,diameter_1_6m=mid))
+    if preset=="chandelier":
+        b=branches[1]; s=arc(b["points"]); at=float(np.interp(1.6,b["points"][:,2],s))
+        mid=max(records["axes"][0]["diameter_1_6m"],1.15*max(outer_mids))
+        base=.85*d; mid=min(mid,.95*base)
+        tip=mid*rng.uniform(.65,.9)
+        profile(b,[0,at,s[-1]],[base,mid,tip])
+        records["axes"][0]["diameter_1_6m"]=mid
     if preset=="spindle":
         # Three provisional primary scaffolds; their diameters, not geometry, are measured.
         parent=branches[1]
