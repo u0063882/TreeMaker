@@ -85,18 +85,34 @@ def arc(p):
 def profile(b, locations, diameters):
     b["radii"]=PchipInterpolator(locations,np.asarray(diameters)/2)(arc(b["points"]))
 
-def build(preset,seed,full=False):
+def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
     rng=np.random.default_rng(np.random.SeedSequence([seed,991]))
     stats=STATS[preset]
     cfg=yaml.safe_load((Path(__file__).parent/"presets"/f"{preset}.yaml").read_text())
     cfg["productions"]=[]
     cfg.get("variation",{}).update(radius=0)
     cfg["architecture"].pop("mature_wood",None)
+    cfg["variation"]["height"]=height_variation
     branches=generate(cfg,seed,framework_only=True)
+    shape_rng=np.random.default_rng(np.random.SeedSequence([seed,992]))
+    bends=[]
+    if preset=="chandelier":
+        for i,b in enumerate(branches[1:],1):
+            p=b["points"]; u=(p[:,2]-p[0,2])/(p[-1,2]-p[0,2])
+            # Keep permanent tops close to the common nominal training height.
+            target=cfg["height"]*(1+shape_rng.uniform(-height_variation,height_variation))
+            p[:,2]=p[0,2]+u*(target-p[0,2])
+            if shape_rng.random()<bend_probability:
+                center=shape_rng.uniform(.45,.78); width=shape_rng.uniform(.07,.13)
+                amplitude=shape_rng.uniform(.08,.19); phi=shape_rng.uniform(0,2*np.pi)
+                t=np.clip((u-center)/width,-1,1)
+                offset=amplitude*(1-t*t)**2
+                p[:,:2]+=offset[:,None]*np.array([np.cos(phi),np.sin(phi)])
+                bends.append(dict(branch=i,amplitude=amplitude,center=center,width=width))
     trunk=branches[0]; d=sample(stats[0],rng); s=arc(trunk["points"])
     a=float(np.interp(.3,trunk["points"][:,2],s))
     profile(trunk,[0,a,s[-1]],[1.08*d,d,.85*d])
-    records={"trunk_30cm":d,"axes":[]}
+    records={"trunk_30cm":d,"axes":[],"bends":bends}
     outer_mids=[]
     for b in branches[1:]:
         p=b["points"]; s=arc(p); z=p[:,2]
@@ -142,23 +158,38 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--preset",choices=STATS,default="chandelier")
     p.add_argument("--full",action="store_true",help="Add mature fruiting wood and basal stubs")
+    p.add_argument("--supports",action="store_true")
+    p.add_argument("--height-variation",type=float,default=.025)
+    p.add_argument("--bend-probability",type=float,default=.12)
     p.add_argument("--count",type=int,default=6)
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--output",type=Path,default=Path("statistical_framework.html"))
     args=p.parse_args()
     if args.count<1: p.error("count must be positive")
+    if not 0<=args.height_variation<=.15 or not 0<=args.bend_probability<=1: p.error("invalid variation or probability")
     fig=go.Figure(); records=[]
+    cfg=yaml.safe_load((Path(__file__).parent/"presets"/f"{args.preset}.yaml").read_text())
+    support_cfg=cfg.get("supports",{})
+    from supports import tree_supports,row_supports
+    def show_support(mesh,role,shift=0):
+        v=mesh.vertices.copy(); v[:,0]+=shift; f=mesh.faces
+        fig.add_trace(go.Mesh3d(x=v[:,0],y=v[:,1],z=v[:,2],i=f[:,0],j=f[:,1],k=f[:,2],color={"bamboo":"#b3a16b","post":"#77776c","wire":"#92979d"}[role],name=role,legendgroup=role,showlegend=False))
     for i in range(args.count):
         seed=args.seed+i
-        branches,record=build(args.preset,seed,args.full)
+        branches,record=build(args.preset,seed,args.full,args.height_variation,args.bend_probability)
         mesh,_=mesh_branches(branches)
         v=mesh.vertices.copy(); v[:,0]+=i*2.0
         f=mesh.faces
         fig.add_trace(go.Mesh3d(x=v[:,0],y=v[:,1],z=v[:,2],i=f[:,0],j=f[:,1],k=f[:,2],color="#92643e",name=f"Seed {seed}",showlegend=True))
         records.append(dict(seed=seed,**record))
+        if args.supports:
+            for m,role in tree_supports(support_cfg,[i*2.,0,0]): show_support(m,role)
+    if args.supports:
+        half=(args.count-1)*1.
+        for m,role in row_supports(support_cfg.get("trellis",{}),0,half): show_support(m,role,half)
     fig.update_layout(title=f"{args.preset}: statistical diameter baseline",scene=dict(aspectmode="data",camera=dict(eye=dict(x=.1,y=-2.5,z=.4)),xaxis_title="Along row (m)",yaxis_title="Across row (m)",zaxis_title="Height (m)"))
     fig.write_html(str(args.output))
-    args.output.with_suffix(".json").write_text(json.dumps(dict(preset=args.preset,units="m",full=args.full,samples=records),indent=2))
+    args.output.with_suffix(".json").write_text(json.dumps(dict(preset=args.preset,units="m",full=args.full,supports=args.supports,height_variation=args.height_variation,bend_probability=args.bend_probability,samples=records),indent=2))
     print("Saved",args.output)
 
 if __name__=="__main__":
