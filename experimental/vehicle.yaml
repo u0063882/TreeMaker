@@ -14,8 +14,8 @@ gnss:
   baseline_direction: [0, 1, 0]
   rate_hz: 10
 motion:
-  translation_amplitude: [0, 0, 0]
-  rotation_amplitude_deg: [0, 0, 0]
+  translation_amplitude: [0.002, 0.002, 0.005]
+  rotation_amplitude_deg: [0.2, 0.3, 0.1]
   frequency_hz: [1, 1, 1]
 
 terrain:
