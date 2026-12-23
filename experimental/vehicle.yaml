@@ -17,3 +17,9 @@ motion:
   translation_amplitude: [0, 0, 0]
   rotation_amplitude_deg: [0, 0, 0]
   frequency_hz: [1, 1, 1]
+
+terrain:
+  wheelbase: 1.6
+  track_width: 1.2
+  spacing: 0.05
+  smoothing: 0.15
