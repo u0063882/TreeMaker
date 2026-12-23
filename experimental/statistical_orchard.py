@@ -17,6 +17,8 @@ def main():
     p.add_argument("--plant-jitter-y",type=float,default=.05,help="Maximum across-row planting deviation in metres")
     p.add_argument("--row-jitter",type=float,default=.04,help="Maximum shared row offset in metres")
     p.add_argument("--ground-amplitude",type=float,default=.08,help="Maximum terrain elevation deviation in metres")
+    p.add_argument("--bare-strip-width",type=float,default=1.,help="Total bare soil width centred on each row (m)")
+    p.add_argument("--no-grass",action="store_true")
     p.add_argument("--post-every",type=int,default=4,help="Number of trees between trellis posts")
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--height-variation",type=float,default=.025)
