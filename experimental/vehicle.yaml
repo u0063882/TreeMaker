@@ -1,0 +1,19 @@
+# Vehicle frame: X forward, Y left, Z up. Metres and degrees.
+lidar:
+  offset: [0, 0, 2.0]
+  euler_deg: [0, 0, 90]
+imu:
+  # Relative to OS0 sensor frame; provisional until measured.
+  offset: [0, 0, 0]
+  euler_deg: [0, 0, 0]
+  rate_hz: 100
+gnss:
+  mode: dual
+  offset: [0, 0, 2.3]
+  baseline_length: 1.0
+  baseline_direction: [0, 1, 0]
+  rate_hz: 10
+motion:
+  translation_amplitude: [0, 0, 0]
+  rotation_amplitude_deg: [0, 0, 0]
+  frequency_hz: [1, 1, 1]
