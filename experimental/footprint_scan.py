@@ -17,7 +17,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--reference",type=Path,default=Path("stationary_calibrated.npz"))
     p.add_argument("--scene",type=Path,default=Path("orchard_8x8.vtp"))
-    p.add_argument("--calibration",type=Path,required=True)
+    p.add_argument("--calibration",type=Path,default=Path(__file__).with_name("default_os0.json"),help="Editable synthetic default or local factory metadata")
     p.add_argument("--output",type=Path,default=Path("footprint_output"))
     p.add_argument("--samples",type=int,default=32)
     p.add_argument("--frames",type=int,default=20)
