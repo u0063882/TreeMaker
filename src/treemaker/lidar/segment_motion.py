@@ -1,7 +1,9 @@
-"""Kinematic segments; each moving segment starts and ends at rest."""
+"""Kinematic segments with continuous speed and smoothed junctions."""
 import numpy as np
 from scipy.spatial.transform import Rotation
 from .motion import Motion
+from scipy.interpolate import CubicSpline
+from scipy.ndimage import gaussian_filter1d
 
 
 class SegmentMotion(Motion):
@@ -12,7 +14,8 @@ class SegmentMotion(Motion):
         p=self.start.copy()
         yaw=np.deg2rad(yaw_deg)
         end=0.
-        for s in segments:
+        speeds=[0. if s['type']=='stop' else float(s['speed']) for s in segments]
+        for i,s in enumerate(segments):
             kind=s["type"]
             if kind=="stop":
                 length=angle=0.
@@ -25,18 +28,32 @@ class SegmentMotion(Motion):
                 if not np.isfinite([length,speed,angle,radius]).all() or min(length,speed)<=0:
                     raise ValueError("invalid moving segment")
                 self.max_speed=max(self.max_speed,speed)
-                duration=1.875*length/speed
+                v0=min(speed,speeds[i-1]) if i else 0.
+                v1=min(speed,speeds[i+1]) if i+1<len(speeds) else 0.
+                duration=length/(.75*speed+.125*(v0+v1))
             else:
                 raise ValueError("unknown segment type")
             if not np.isfinite(duration) or duration<=0:
                 raise ValueError("invalid segment duration")
-            self.segments.append((end,end+duration,p.copy(),yaw,length,angle))
+            if kind=="stop": v0=v1=speed=0.
+            self.segments.append((end,end+duration,p.copy(),yaw,length,angle,v0,speed,v1))
             p,yaw=self._geometry(p,yaw,length,angle,np.array([1.]))
             p=p[0]; yaw=yaw[0]
             end+=duration
         if not self.segments:
             raise ValueError("empty trajectory")
         self.duration=end
+        t=np.linspace(0,end,max(3,int(np.ceil(end/.01))+1))
+        p,yaw=self._raw_pose(t)
+        values=np.column_stack([p,yaw])
+        values=gaussian_filter1d(values,.12/(t[1]-t[0]),axis=0,mode="nearest")
+        for at in (0,-1):
+            distance=t if at==0 else end-t
+            w=np.clip(1-distance/min(.6,end/2),0,1)
+            w=w*w*(3-2*w)
+            target=np.r_[p[at],yaw[at]]
+            values+=w[:,None]*(target-values[at])
+        self.profile=CubicSpline(t,values,axis=0,bc_type=((1,np.zeros(4)),(1,np.zeros(4))))
 
     @staticmethod
     def _geometry(p,yaw,length,angle,u):
@@ -48,15 +65,27 @@ class SegmentMotion(Motion):
             y=length/angle*(np.cos(yaw)-np.cos(theta))
         return p+np.column_stack([x,y,np.zeros_like(u)]),theta
 
-    def nominal_pose(self,t):
+    def _raw_pose(self,t):
         t=np.clip(np.atleast_1d(np.asarray(t,dtype=float)),0,self.duration)
         p=np.empty((len(t),3)); yaw=np.empty(len(t))
-        for i,(a,b,origin,heading,length,angle) in enumerate(self.segments):
+        for i,(a,b,origin,heading,length,angle,v0,speed,v1) in enumerate(self.segments):
             mask=(t>=a)&((t<b) if i<len(self.segments)-1 else (t<=b))
             u=(t[mask]-a)/(b-a)
-            q=u**3*(10+u*(-15+6*u))
+            if length==0:
+                q=np.zeros_like(u)
+            else:
+                x=np.clip(u/.25,0,1)
+                y=np.clip((u-.75)/.25,0,1)
+                integral=lambda z:z**3-.5*z**4
+                distance=speed*u+(v0-speed)*(.25*(x-integral(x)))+(v1-speed)*.25*integral(y)
+                q=distance/(.75*speed+.125*(v0+v1))
             p[mask],yaw[mask]=self._geometry(origin,heading,length,angle,q)
-        return p,Rotation.from_euler("z",yaw[:,None])
+        return p,yaw
+
+    def nominal_pose(self,t):
+        t=np.clip(np.atleast_1d(np.asarray(t,dtype=float)),0,self.duration)
+        values=self.profile(t)
+        return values[:,:3].copy(),Rotation.from_euler("z",values[:,3:4])
 
     def pose(self,t):
         t=np.atleast_1d(np.asarray(t,dtype=float))
