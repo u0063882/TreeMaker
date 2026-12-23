@@ -68,22 +68,12 @@ def main():
     plot.add_key_event("Left",lambda:step(-1))
     plot.add_key_event("Right",lambda:step(1))
     display()
-    # Let VTK own the GUI event loop and timer lifecycle.
-    interactor=plot.iren.interactor
-    timer_id=None
-    def on_timer(obj,event):
-        if timer_id is not None and obj.GetTimerEventId()==timer_id:
-            tick()
-    def on_exit(obj,event):
-        nonlocal timer_id
-        state["playing"]=False
-        if timer_id is not None:
-            obj.DestroyTimer(timer_id)
-            timer_id=None
-    interactor.AddObserver("TimerEvent",on_timer)
-    interactor.AddObserver("ExitEvent",on_exit)
-    interactor.Initialize()
-    timer_id=interactor.CreateRepeatingTimer(max(1,round(1000/args.fps)))
+    # Use PyVista's timer wrapper, which handles VTK timer dispatch.
+    def on_timer(step):
+        tick()
+    plot.add_timer_event(max_steps=2147483647,
+                         duration=max(1,round(1000/args.fps)),
+                         callback=on_timer)
     plot.show()
 
 
