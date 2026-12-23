@@ -6,19 +6,21 @@
 - [x] Multi-row orchard, planting jitter, uneven terrain, bamboo, wires and posts between groups of four trees.
 - [x] Stationary OS0 first-hit scans with local terrain height, beam angle metadata, native columns and acquisition window.
 - [x] Parallel Numba and optional Embree backend (stationary default); height-based visualization and timing.
-- [x] User-confirmed Windows orchard and stationary Embree execution. Exact Embree timings not yet recorded.
+- [x] User-confirmed Windows orchard and stationary Embree execution. Embree benchmark recorded: 13.46 s build, 0.06 s warm scan, 23.25 s total for 17,053,656 triangles and 131,200 rays.
 
 ## P1 — Stabilize and consolidate
 - [x] Analytical first-hit and backend agreement regression tests.
 - [ ] Compare backends on representative full orchard.
 - [x] Statistical generator, terrain, post layout and raycasting regression tests; 23 tests user-confirmed passing.
 - [ ] Expand end-to-end stationary scanner coverage.
-- [ ] Record benchmark environment, memory and Embree build/warm timings.
+- [x] Record user-reported Embree build/warm timings and matching semantic counts.
+- [ ] Record benchmark hardware, package versions and peak memory.
 - [x] Review ignore rules and migrate stable architecture, geometry, scene and LiDAR modules with compatibility wrappers.
 - [x] Align dependency declarations and isolate Conda from user-site packages.
 - [ ] Review remaining legacy scripts and duplicate presets before removal; retain compatibility for now.
 - [ ] Complete dependency provenance and vulnerability review; preliminary source screening completed.
-- [ ] Resolve remaining warnings and evaluate persistent acceleration cache only if useful.
+- [x] Address reported Numba and PyVista warnings; user confirmed successful run.
+- [ ] Evaluate persistent acceleration cache only if useful.
 
 ## P2 — Calibrated moving acquisition
 - [ ] Implement complete Ouster coordinate transforms, beam origin offsets and verified azimuth/column conventions.
