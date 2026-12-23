@@ -68,13 +68,24 @@ def main():
     plot.add_key_event("Left",lambda:step(-1))
     plot.add_key_event("Right",lambda:step(1))
     display()
-    # Use PyVista's timer wrapper, which handles VTK timer dispatch.
-    def on_timer(step):
-        tick()
-    plot.add_timer_event(max_steps=2147483647,
-                         duration=max(1,round(1000/args.fps)),
-                         callback=on_timer)
-    plot.show()
+    # Initialize and map the window before creating the Windows timer.
+    plot.show(interactive_update=True,auto_close=False)
+    interactor=plot.iren.interactor
+    def on_timer(obj,event):
+        if not plot._closed and not obj.GetDone():
+            tick()
+    observer=interactor.AddObserver("TimerEvent",on_timer)
+    timer=interactor.CreateRepeatingTimer(max(1,round(1000/args.fps)))
+    if not timer:
+        plot.close()
+        raise RuntimeError("VTK could not create playback timer")
+    try:
+        plot.iren.start()
+    finally:
+        state["playing"]=False
+        interactor.RemoveObserver(observer)
+        interactor.DestroyTimer(timer)
+        plot.close()
 
 
 if __name__=="__main__":
