@@ -15,7 +15,7 @@ from treemaker.scene.orchard import ROLES
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--scene",type=Path,default=Path("orchard_grass.vtp"))
-    p.add_argument("--calibration",type=Path,required=True)
+    p.add_argument("--calibration",type=Path,default=Path(__file__).with_name("default_os0.json"),help="Editable synthetic default or local factory metadata")
     p.add_argument("--output",type=Path,default=Path("multisensor_output"))
     p.add_argument("--start",type=float,nargs=3,help="World XYZ of OS0 in metres")
     p.add_argument("--speed",type=float,default=1.5)
@@ -34,7 +34,7 @@ def main():
     if min(args.duration,args.imu_hz,args.gnss_hz)<=0:
         p.error("duration and rates must be positive")
     if args.output.exists() and any(args.output.iterdir()):
-        p.error("output must be empty")
+        p.error("output must be empty; choose a new --output directory (existing data preserved)")
     scene=pv.read(args.scene).triangulate()
     labels={k:np.asarray(scene.cell_data[k]) for k in ("tree_id","branch_id","organ_type","support_id")}
     start=args.start
@@ -75,7 +75,7 @@ def main():
     pos,rot=motion.pose(t)
     np.savez_compressed(args.output/"trajectory.npz",timestamp=t,position=pos,quaternion_xyzw=rot.as_quat())
     settings={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()}
-    settings.update(start=start,lidar_hz=hz,columns=columns,column_window=window,
+    settings.update(calibration_geometry={k:meta[k] for k in ("beam_intrinsics","lidar_intrinsics","lidar_data_format") if k in meta} if meta.get("description","").startswith("Synthetic OS0") else None,start=start,lidar_hz=hz,columns=columns,column_window=window,
         world_frame="local X east Y north Z up",time_units="seconds",gyro_units="rad/s",
         acceleration_units="m/s^2",position_units="m",quaternion_order="xyzw",
         model="geometric first hit; provisional navigation noise; local GNSS only")
