@@ -41,7 +41,7 @@ def main():
                         show_scalar_bar=False)
     # Navigation overlays are optional; legacy stationary folders still work.
     nav={}
-    for name in ("trajectory","gnss"):
+    for name in ("trajectory","gnss","vehicle_trajectory"):
         path=args.folder/(name+".npz")
         if path.exists():
             with np.load(path,allow_pickle=False) as data:
@@ -51,12 +51,14 @@ def main():
             plot.add_mesh(pv.lines_from_points(points),color=color,line_width=2)
     if "trajectory" in nav:
         path_line(nav["trajectory"]["position"],"white")
+    if "vehicle_trajectory" in nav:
+        path_line(nav["vehicle_trajectory"]["position"],"cyan")
     if "gnss" in nav:
         for j in range(nav["gnss"]["position"].shape[1]):
             path_line(nav["gnss"]["position"][:,j],"orange")
     def update_navigation(t):
         from scipy.spatial.transform import Rotation
-        for name in ("os0","sensor_x","gps_true","gps_measured","baseline","measured_baseline","heading"):
+        for name in ("os0","sensor_x","gps_true","gps_measured","baseline","measured_baseline","heading","vehicle_forward"):
             plot.remove_actor(name,reset_camera=False,render=False)
         if "trajectory" in nav:
             d=nav["trajectory"]
@@ -65,6 +67,12 @@ def main():
             r=Rotation.from_quat(d["quaternion_xyzw"][j])
             plot.add_mesh(pv.Sphere(radius=.07,center=p),name="os0",color="red",reset_camera=False,render=False)
             plot.add_mesh(pv.Line(p,p+r.apply([.4,0,0])),name="sensor_x",color="red",line_width=4,reset_camera=False,render=False)
+        if "vehicle_trajectory" in nav:
+            d=nav["vehicle_trajectory"]
+            j=np.clip(np.searchsorted(d["timestamp"],t,side="right")-1,0,len(d["timestamp"])-1)
+            p=d["position"][j]
+            r=Rotation.from_quat(d["quaternion_xyzw"][j])
+            plot.add_mesh(pv.Line(p,p+r.apply([.6,0,0])),name="vehicle_forward",color="cyan",line_width=4,reset_camera=False,render=False)
         if "gnss" in nav:
             d=nav["gnss"]
             j=np.clip(np.searchsorted(d["timestamp"],t,side="right")-1,0,len(d["timestamp"])-1)
