@@ -12,7 +12,7 @@ from treemaker.lidar.stochastic import PROFILES, perturb
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--reference",type=Path,default=Path("stationary_calibrated.npz"))
-    p.add_argument("--calibration",type=Path,required=True)
+    p.add_argument("--calibration",type=Path,default=Path(__file__).with_name("default_os0.json"),help="Editable synthetic default or local factory metadata")
     p.add_argument("--profile",choices=PROFILES,default="rev7")
     p.add_argument("--frames",type=int,default=20)
     p.add_argument("--fps",type=int,default=10)
