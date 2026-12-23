@@ -37,7 +37,8 @@ def main():
             axes[0].set_ylabel("Position error (m)")
             axes[1].set_ylabel("3D error (m)")
             if dual:
-                with np.load(args.folder/"trajectory.npz",allow_pickle=False) as tr:
+                vehicle_path=args.folder/"vehicle_trajectory.npz"
+                with np.load(vehicle_path if vehicle_path.exists() else args.folder/"trajectory.npz",allow_pickle=False) as tr:
                     from scipy.spatial.transform import Slerp
                     ts=tr["timestamp"]
                     if len(ts)>1:
@@ -47,7 +48,7 @@ def main():
                     forward=r.apply([1,0,0])
                     truth=np.degrees(np.arctan2(forward[:,0],forward[:,1]))%360
                 error=(d["heading_deg"]-truth+180)%360-180
-                axes[2].plot(t,error,label="Heading error (OS0 +X)")
+                axes[2].plot(t,error,label="Heading error (vehicle +X)" if vehicle_path.exists() else "Heading error (OS0 +X)")
                 axes[2].set_ylabel("Degrees")
                 twin=axes[2].twinx()
                 twin.plot(t,np.linalg.norm(d["measured_baseline"],axis=1)-np.linalg.norm(d["true_baseline"],axis=1),"--",label="Baseline error")
