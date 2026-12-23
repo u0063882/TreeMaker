@@ -9,6 +9,8 @@ import yaml
 from scipy.spatial.transform import Rotation
 from treemaker.lidar.mounting import MountedMotion
 from treemaker.lidar.motion import Motion
+from treemaker.lidar.terrain_motion import TerrainMotion
+from treemaker.scene.surface import extract_surface
 from treemaker.lidar.moving import acquire_frame
 from treemaker.lidar.navigation import imu,gnss
 from treemaker.lidar.raycast import prepare_scene
@@ -26,6 +28,7 @@ def main():
     p.add_argument("--speed",type=float,default=1.5)
     p.add_argument("--duration",type=float,default=2.)
     p.add_argument("--yaw",type=float,help="Override OS0 mounting yaw relative to vehicle")
+    p.add_argument("--terrain-following",action="store_true",help="Follow smoothed four-wheel ground profile")
     p.add_argument("--full-azimuth",action="store_true",help="Acquire all columns, ignoring the metadata window")
     p.add_argument("--imu-hz",type=float,default=None)
     p.add_argument("--gnss-hz",type=float,default=None)
@@ -57,14 +60,16 @@ def main():
         p.error("output must be empty; choose a new --output directory (existing data preserved)")
     scene=pv.read(args.scene).triangulate()
     labels={k:np.asarray(scene.cell_data[k]) for k in ("tree_id","branch_id","organ_type","support_id")}
+    terrain=None
+    if args.start is None or args.terrain_following:
+        terrain=extract_surface(scene.extract_cells(np.flatnonzero(np.isin(labels['organ_type'],[ROLES.index('ground'),ROLES.index('grass')]))))
+        if not terrain.n_cells: p.error('terrain following requires ground geometry')
     start=args.start
     if start is None:
         layout=json.loads(args.scene.with_suffix(".json").read_text())
         if layout["rows"]<2:
             p.error("specify --start for single row")
         xy=[0.,((layout["rows"]-2)//2+.5)*layout["row_spacing"]]
-        terrain=scene.extract_cells(np.flatnonzero(np.isin(labels["organ_type"],
-            [ROLES.index("ground"),ROLES.index("grass")]))).extract_surface()
         hit,_=terrain.ray_trace([*xy,scene.bounds[5]+10],[*xy,scene.bounds[4]-10],first_point=True)
         if np.asarray(hit).size!=3:
             p.error("start outside terrain")
@@ -73,6 +78,14 @@ def main():
     vehicle=Motion(np.asarray(start)-heading.apply(lidar_offset),heading.apply([args.speed,0,0]),
         [0,0,args.vehicle_yaw],args.translation_amplitude,args.rotation_amplitude,
         frequency_hz=mc["frequency_hz"],seed=args.seed)
+    if args.terrain_following:
+        def elevation(xy):
+            z=[]
+            for x,y in xy:
+                hit,_=terrain.ray_trace([x,y,scene.bounds[5]+10],[x,y,scene.bounds[4]-10],first_point=True)
+                z.append(float(np.asarray(hit).reshape(3)[2]) if np.asarray(hit).size==3 else np.nan)
+            return np.asarray(z)
+        vehicle=TerrainMotion(vehicle,elevation,args.duration,**cfg.get("terrain",{}))
     motion=MountedMotion(vehicle,lidar_offset,mount_euler)
     meta=json.loads(args.calibration.read_text())
     fmt=meta["lidar_data_format"]
