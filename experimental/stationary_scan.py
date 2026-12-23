@@ -61,8 +61,7 @@ def main():
         az=np.asarray(intr["beam_azimuth_angles"],dtype=float)
         if el.shape!=(128,) or az.shape!=(128,) or not np.isfinite(el).all() or not np.isfinite(az).all():
             p.error("expected 128 finite beam angles")
-        # Ouster beam azimuth corrections use the opposite sign to our CCW convention.
-        options=dict(elevations=el,azimuth_offsets=-az)
+        options=dict(calibration=meta)
     print("Sensor position:",position,flush=True)
     active_count=columns if window is None else (window[1]-window[0])%columns+1
     print(f"Scene loading and setup: {time.perf_counter()-total_start:.2f} s",flush=True)
@@ -96,6 +95,8 @@ def main():
         result[key]=np.asarray(scene.cell_data[key])[result["face_id"]]
     result["ground_z"]=position[2]-args.height
     result["calibrated_beam_angles"]=bool(args.calibration)
+    result["coordinate_model"]="ouster_sensor" if args.calibration else "idealized"
+    result["range_convention"]="ouster_reported_m" if args.calibration else "radial_m"
     cloud=pv.PolyData(result["xyz"])
     for key in ["range","true_range","face_id","ring","column","tree_id","branch_id","organ_type","support_id"]:
         cloud.point_data[key]=result[key]
