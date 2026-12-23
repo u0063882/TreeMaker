@@ -9,6 +9,8 @@ from scipy.spatial.transform import Rotation
 from treemaker.lidar.ouster import beam_geometry
 from treemaker.lidar.raycast import prepare_scene
 from treemaker.lidar.footprint import sample_hits, select_returns
+from treemaker.lidar.materials import REFLECTANCE, detect
+from treemaker.scene.orchard import ROLES
 
 
 def main():
@@ -27,6 +29,9 @@ def main():
     p.add_argument("--cluster-width",type=float,default=.05)
     p.add_argument("--focus",type=float,nargs=3)
     p.add_argument("--radius",type=float,default=.75)
+    p.add_argument("--materials",action="store_true",help="Enable experimental diffuse optical response")
+    p.add_argument("--signal-threshold",type=float,default=.001)
+    p.add_argument("--material-json",type=Path,help="Override provisional reflectance by organ name")
     args=p.parse_args()
     if min(args.frames,args.fps,args.samples)<1 or args.radius<=0 or args.jitter_mm<0:
         p.error("invalid experiment settings")
@@ -56,8 +61,21 @@ def main():
     mesh=trimesh.Trimesh(vertices=scene.points,faces=scene.faces.reshape(-1,4)[:,1:],process=False)
     prepared=prepare_scene(mesh,backend="embree")
     print(f"Tracing {len(dirs)*args.samples:,} sub-rays...",flush=True)
-    ranges,faces=sample_hits(prepared,origins,dirs,divergence_deg=args.divergence,
-        samples=args.samples,max_range=50.-offset,seed=args.seed)
+    options={}
+    reflectance=dict(REFLECTANCE)
+    if args.materials:
+        if args.material_json:
+            overrides=json.loads(args.material_json.read_text())
+            if set(overrides)-set(reflectance):
+                p.error("unknown material name")
+            reflectance.update(overrides)
+        values=np.array([reflectance[name] for name in ROLES],dtype=float)
+        if not np.isfinite(values).all() or np.any((values<0)|(values>1)):
+            p.error("reflectance must be between zero and one")
+        options=dict(normals=mesh.face_normals,reflectance=values[labels["organ_type"]])
+    hits=sample_hits(prepared,origins,dirs,divergence_deg=args.divergence,
+        samples=args.samples,max_range=50.-offset,seed=args.seed,**options)
+    ranges,faces=hits[:2]
     args.output.mkdir(parents=True,exist_ok=True)
     base=ref["xyz"]
     if args.focus is not None:
@@ -73,8 +91,13 @@ def main():
     plot.open_gif(str(args.output/"scan.gif"),fps=args.fps)
     try:
         for i in range(args.frames):
-            r,f,fraction=select_returns(ranges,faces,seed=args.seed,frame=i,
-                min_fraction=args.min_fraction,cluster_width=args.cluster_width)
+            if args.materials:
+                r,f,fraction,strength,probability=detect(ranges,faces,hits[2],
+                    seed=args.seed,frame=i,threshold=args.signal_threshold,
+                    min_fraction=args.min_fraction,cluster_width=args.cluster_width)
+            else:
+                r,f,fraction=select_returns(ranges,faces,seed=args.seed,frame=i,
+                    min_fraction=args.min_fraction,cluster_width=args.cluster_width)
             rng=np.random.default_rng(np.random.SeedSequence([args.seed,i,123]))
             measured=np.round((r+offset+rng.normal(0,args.jitter_mm/1000,len(r)))*1000)/1000
             keep=(f>=0)&(measured>=.5)&(measured<=50.)
@@ -86,6 +109,9 @@ def main():
                 true_range=r[keep]+offset,face_id=f[keep],ring=ring[keep],column=column[keep],
                 range_image=image,intercepted_fraction=fraction[keep],frame_id=i)
             out.update({k:v[f[keep]] for k,v in labels.items()})
+            if args.materials:
+                out.update(relative_signal=strength[keep], detection_probability=probability[keep],
+                           material_reflectance=options["reflectance"][f[keep]])
             np.savez_compressed(args.output/f"frame_{i:04d}.npz",**out)
             if args.focus is not None:
                 xyz=xyz[np.linalg.norm(xyz-args.focus,axis=1)<=args.radius]
@@ -102,6 +128,9 @@ def main():
         plot.close()
     settings={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()}
     settings["model"]="Gaussian angular samples, probabilistic range-cluster selection, nominal-ray projection"
+    if args.materials:
+        settings["reflectance"]=reflectance
+        settings["model"]+="; uncalibrated diffuse signal and probabilistic detection"
     (args.output/"metadata.json").write_text(json.dumps(settings,indent=2))
 
 
