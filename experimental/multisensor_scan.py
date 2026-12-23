@@ -9,6 +9,7 @@ import yaml
 from scipy.spatial.transform import Rotation
 from treemaker.lidar.mounting import MountedMotion
 from treemaker.lidar.motion import Motion
+from treemaker.lidar.segment_motion import SegmentMotion
 from treemaker.lidar.terrain_motion import TerrainMotion
 from treemaker.scene.surface import extract_surface
 from treemaker.lidar.moving import acquire_frame
@@ -24,6 +25,7 @@ def main():
     p.add_argument("--calibration",type=Path,default=Path(__file__).with_name("default_os0.json"),help="Editable synthetic default or local factory metadata")
     p.add_argument("--output",type=Path,default=Path("multisensor_output"))
     p.add_argument("--vehicle",type=Path,default=Path(__file__).with_name("vehicle.yaml"))
+    p.add_argument("--trajectory",type=Path,help="YAML straight/arc/stop segments; overrides duration and speed")
     p.add_argument("--vehicle-yaw",type=float,default=0.)
     p.add_argument("--start",type=float,nargs=3,help="World XYZ of nominal OS0 in metres")
     p.add_argument("--speed",type=float,default=1.5)
@@ -85,6 +87,14 @@ def main():
     vehicle=Motion(np.asarray(start)-heading.apply(lidar_offset),heading.apply([args.speed,0,0]),
         [0,0,args.vehicle_yaw],args.translation_amplitude,args.rotation_amplitude,
         frequency_hz=mc["frequency_hz"],seed=args.seed)
+    trajectory_config=None
+    if args.trajectory:
+        trajectory_config=yaml.safe_load(args.trajectory.read_text())
+        vehicle=SegmentMotion(np.asarray(start)-heading.apply(lidar_offset),args.vehicle_yaw,
+            trajectory_config["segments"],translation_amplitude=args.translation_amplitude,
+            rotation_amplitude_deg=args.rotation_amplitude,frequency_hz=mc["frequency_hz"],seed=args.seed)
+        args.duration=vehicle.duration
+        print(f"Trajectory duration: {args.duration:.2f} s")
     if args.terrain_following:
         def elevation(xy):
             z=[]
@@ -132,7 +142,7 @@ def main():
     vp,vr=vehicle.pose(t)
     np.savez_compressed(args.output/"vehicle_trajectory.npz",timestamp=t,position=vp,quaternion_xyzw=vr.as_quat())
     settings={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()}
-    settings.update(vehicle_config=cfg,resolved_mounts=dict(lidar_offset=lidar_offset.tolist(),lidar_euler_deg=mount_euler,gnss_offset=gps_offset.tolist(),gnss_direction=np.asarray(gps_direction).tolist()),heading_reference="vehicle +X",calibration_geometry={k:meta[k] for k in ("beam_intrinsics","lidar_intrinsics","lidar_data_format") if k in meta} if meta.get("description","").startswith("Synthetic OS0") else None,start=start,lidar_hz=hz,columns=columns,column_window=window,
+    settings.update(trajectory_config=trajectory_config,vehicle_config=cfg,resolved_mounts=dict(lidar_offset=lidar_offset.tolist(),lidar_euler_deg=mount_euler,gnss_offset=gps_offset.tolist(),gnss_direction=np.asarray(gps_direction).tolist()),heading_reference="vehicle +X",calibration_geometry={k:meta[k] for k in ("beam_intrinsics","lidar_intrinsics","lidar_data_format") if k in meta} if meta.get("description","").startswith("Synthetic OS0") else None,start=start,lidar_hz=hz,columns=columns,column_window=window,
         world_frame="local X east Y north Z up",time_units="seconds",gyro_units="rad/s",
         acceleration_units="m/s^2",position_units="m",quaternion_order="xyzw",
         material_reflectance=materials if args.mode=="optical" else None,
