@@ -7,9 +7,12 @@ The validated winter baseline is tagged v0.1.0-winter-baseline. The user confirm
 | src/treemaker/architecture/ | Growth, statistical framework, fruiting wood and active YAML presets |
 | src/treemaker/geometry/ | Continuous branch meshes and supports |
 | src/treemaker/scene/ | Statistical orchard, terrain and semantic labels |
-| src/treemaker/lidar/ | Raycasting, label transfer and discrete trajectories |
+| src/treemaker/lidar/ | Raycasting, Ouster projection, stochastic noise, footprint, materials, label transfer and discrete trajectories |
 | experimental/statistical_orchard.py | Active orchard generation, export and viewer script |
 | experimental/stationary_scan.py | Active stationary OS0 script |
+| experimental/stochastic_scan.py, footprint_scan.py | Stationary stochastic and optical sequence generation |
+| experimental/scan_viewer.py | Interactive 3D frame playback |
+| experimental/validate_ouster.py | Optional SDK projection comparison |
 | experimental/statistical_framework.py | Statistical tree inspection |
 | experimental/architecture_editor.py, architecture_viewer.py, framework_demo.py | Research inspection tools |
 | experimental/demo.py, orchard.py, orchard_demo.py, moving_demo.py, rules.yaml | Legacy proof-of-concept workflow |
@@ -26,4 +29,4 @@ Generated mature_tree.html was removed from the current tree; history unchanged.
 
 ## Remaining work
 
-Review legacy dependencies before deleting files, verify full-orchard backend agreement, record Embree timings, resolve warnings and implement calibrated moving acquisition. Preliminary source screening and dependency consistency checks do not constitute a comprehensive security audit.
+Review legacy dependencies before deleting files, verify full-orchard backend agreement, record benchmark hardware and memory, rerun regression tests including grass and optical response, and implement calibrated moving acquisition. Embree timings and earlier warnings are already documented. The user confirmed the newer stationary workflows; optical parameters remain unvalidated placeholders. Preliminary source screening and dependency consistency checks do not constitute a comprehensive security audit.
