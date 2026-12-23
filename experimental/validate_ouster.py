@@ -23,7 +23,11 @@ def main():
     columns = int(info.format.columns_per_frame)
     rings = int(info.format.pixels_per_column)
     origins, directions, offset = beam_geometry(metadata, columns, np.arange(columns))
-    lut = XYZLut(info, use_extrinsics=False)
+    try:
+        lut = XYZLut(info, use_extrinsics=False)
+    except TypeError:
+        # SDK 2.0 exposes a single-argument constructor.
+        lut = XYZLut(info)
     for distance in (500, 1000, 5000, 20000):
         ranges = np.full((rings, columns), distance, dtype=np.uint32)
         expected = np.asarray(lut(ranges))
