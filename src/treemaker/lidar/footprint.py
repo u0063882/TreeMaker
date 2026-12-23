@@ -4,7 +4,7 @@ from .raycast import cast_prepared
 
 
 def sample_hits(prepared, origins, directions, *, divergence_deg=.35,
-                samples=16, max_range=50., seed=42):
+                samples=16, max_range=50., seed=42, normals=None, reflectance=None):
     """Trace equal-energy Monte Carlo samples of a Gaussian angular beam.
 
     Divergence is full-width at half maximum. Initial beam diameter,
@@ -28,12 +28,20 @@ def sample_hits(prepared, origins, directions, *, divergence_deg=.35,
     rng=np.random.default_rng(seed)
     ranges=np.empty((len(d),samples))
     faces=np.empty((len(d),samples),dtype=np.int64)
+    optical=normals is not None and reflectance is not None
+    if (normals is None)!=(reflectance is None):
+        raise ValueError("normals and reflectance must be supplied together")
+    if optical:
+        from .materials import sample_signal
+        signals=np.empty_like(ranges)
     for k in range(samples):
         xy=rng.normal(0,sigma,(len(d),2))
         ray=d+xy[:,0,None]*u+xy[:,1,None]*v
         ray/=np.linalg.norm(ray,axis=1)[:,None]
         ranges[:,k],faces[:,k]=cast_prepared(prepared,origins,ray,max_range)
-    return ranges,faces
+        if optical:
+            signals[:,k]=sample_signal(ranges[:,k],faces[:,k],ray,normals,reflectance)
+    return (ranges,faces,signals) if optical else (ranges,faces)
 
 
 def select_returns(ranges,faces,*,seed=42,frame=0,min_fraction=.1,
