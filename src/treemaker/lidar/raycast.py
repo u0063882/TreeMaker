@@ -20,7 +20,7 @@ def cast(origin, dirs, tri, lo,hi,nodes,order,maxrange):
     ranges=np.full(len(dirs),np.inf); faces=np.full(len(dirs),-1,np.int64);  
     for i in prange(len(dirs)):
         stack=np.empty(128,np.int64)
-        d=dirs[i]; best=maxrange; top=1; stack[0]=0
+        d=np.ascontiguousarray(dirs[i]); best=maxrange; top=1; stack[0]=0
         while top:
             top-=1; k=stack[top]; near=0.; far=best
             for a in range(3):
