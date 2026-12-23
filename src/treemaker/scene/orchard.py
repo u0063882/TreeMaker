@@ -2,6 +2,7 @@
 from pathlib import Path
 import numpy as np
 import pyvista as pv
+from .surface import extract_surface
 import yaml
 from ..architecture.statistical import build, STATS
 from ..geometry.meshing import mesh_branches
@@ -96,6 +97,6 @@ def build_scene(args):
         m=trimesh.Trimesh(vertices=np.column_stack([X.ravel(),Y.ravel(),Z.ravel()]),faces=faces,process=False)
         n=len(faces)
         parts.append(poly(m,np.zeros(3),-1,np.full(n,-1),np.full(n,ROLES.index("ground"))))
-    scene=pv.MultiBlock(parts).combine(merge_points=False).extract_surface()
+    scene=extract_surface(pv.MultiBlock(parts).combine(merge_points=False))
     return scene,records
 
