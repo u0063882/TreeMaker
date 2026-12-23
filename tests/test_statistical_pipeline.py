@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import trimesh
 import pyvista as pv
+from treemaker.scene.surface import extract_surface
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experimental"))
 from statistical_framework import build
@@ -45,7 +46,7 @@ def test_orchard_export(tmp_path):
     assert np.isfinite(scene.points).all()
     assert set(scene.cell_data["tree_id"]) == {-1, 0, 1, 2, 3, 4}
     roles = scene.cell_data["organ_type"]
-    ground = scene.extract_cells(np.flatnonzero(roles == ROLES.index("ground"))).extract_surface()
+    ground = extract_surface(scene.extract_cells(np.flatnonzero(roles == ROLES.index("ground"))))
     for i, rec in enumerate(records):
         x, y, z = rec["origin"]
         assert x == i * 1.5 and y == 0.
