@@ -30,7 +30,11 @@
 - [ ] Integrate current statistical orchard and Embree with trajectory acquisition; reuse prepared scene.
 - [ ] Add per-column timestamps and continuous pose evaluation, world/sensor coordinates and deskew reference.
 - [ ] Optional seeded six-DOF vibration, bumps and true versus nominal pose; disabled by default.
-- [ ] Export GreenSpray-compatible datasets with reproducible metadata.
+- [ ] Define shared continuous ground-truth six-DOF trajectory and synchronized sensor clock; derive velocity, acceleration and angular velocity consistently.
+- [ ] Simulate integrated OS0 IMU: body-frame specific force including gravity, angular velocity, configurable sampling, mounting transform, noise, bias and bias drift. Verify sensor conventions and rates against local metadata/documentation before claiming device fidelity.
+- [ ] Simulate external GNSS receiver: configurable synthetic geographic origin and local-to-geodetic transform, antenna lever arm, position/velocity observations, configurable rate, correlated errors, outages and optional RTK accuracy profiles. Do not imply integrated OS0 GNSS.
+- [ ] Export synchronized LiDAR, IMU, GNSS and exact ground-truth trajectory with timestamps, coordinate frames, units, extrinsics and reproducible metadata; adapt to GreenSpray formats after inspecting actual schemas.
+- [ ] Validate stationary gravity, constant velocity, known rotations, lever-arm effects and clock alignment analytically.
 
 ## P3 — Sensor realism
 - [x] Provisional organ-based NIR reflectance, including grass and soil; configurable overrides.
