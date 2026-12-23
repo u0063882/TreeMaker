@@ -5,8 +5,8 @@ Read README.md, experimental/README.md and TODO.md first. ideas.md and docs/orch
 ## Active implementation
 - src/treemaker/architecture/ contains growth, statistical permanent wood, fruiting wood and packaged presets.
 - src/treemaker/geometry/ contains branch meshing and supports; scene/orchard.py constructs labelled scenes and terrain.
-- src/treemaker/lidar/ contains first-hit backends, label transfer and discrete trajectories.
-- experimental/statistical_orchard.py and stationary_scan.py remain the active Python scripts; retain compatibility wrappers and inspection tools. No dedicated console entry points are planned.
+- src/treemaker/lidar/ contains first-hit backends, Ouster projection, label transfer, discrete trajectories, stochastic noise, footprint and provisional material response.
+- experimental/statistical_orchard.py and stationary_scan.py plus stochastic_scan.py, footprint_scan.py, scan_viewer.py and validate_ouster.py remain the active Python scripts; retain compatibility wrappers and inspection tools. No dedicated console entry points are planned.
 - Original package modules and legacy demos are retained for compatibility; do not delete without approval.
 - Prioritize geometry and acquisition before seasonal growth or optical physics. Explicit pruning-cut geometry/labels are not required.
 
@@ -20,7 +20,7 @@ Read README.md, experimental/README.md and TODO.md first. ideas.md and docs/orch
 
 ## Engineering
 Use library-first solutions, small modular functions, configurable defaults and headless tests. Preserve existing CLI compatibility where practical. Embree is the stationary default; Numba remains an alternative. Reuse prepared geometry across scans. Benchmark build, cold and warm scan times separately. Keep full geometry unless simplification is explicitly evaluated.
-Maintain separate true and measured coordinates when adding noise; distinguish reflectance, received signal and reported reflectivity. Moving acquisition must eventually evaluate pose at column time, not merely frame time.
+Keep grass and soil terrain classes distinct while preserving existing class IDs; both count as terrain for sensor placement. Grass is currently a surface material. Optical parameters are provisional and must remain optional. Maintain separate true and measured coordinates when adding noise; distinguish reflectance, received signal and reported reflectivity. Moving acquisition must eventually evaluate pose at column time, not merely frame time.
 
 ## Validation
 Use an isolated Python 3.11 environment with PYTHONNOUSERSITE=1 for Conda. Review dependency changes before installation; pip check verifies compatibility, not security. Preliminary source screening is not a third-party security audit.
