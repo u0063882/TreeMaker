@@ -73,12 +73,29 @@ def main():
     if args.start is None or args.terrain_following:
         terrain=extract_surface(scene.extract_cells(np.flatnonzero(np.isin(labels['organ_type'],[ROLES.index('ground'),ROLES.index('grass')]))))
         if not terrain.n_cells: p.error('terrain following requires ground geometry')
+    trajectory_config=yaml.safe_load(args.trajectory.read_text()) if args.trajectory else None
     start=args.start
     if start is None:
         layout=json.loads(args.scene.with_suffix(".json").read_text())
         if layout["rows"]<2:
             p.error("specify --start for single row")
         xy=[0.,((layout["rows"]-2)//2+.5)*layout["row_spacing"]]
+        if trajectory_config and trajectory_config.get("headland"):
+            if layout["rows"]<3:
+                p.error("headland example requires at least three rows")
+            if args.vehicle_yaw!=0:
+                p.error("automatic headland example requires vehicle yaw zero")
+            segments=trajectory_config["segments"]
+            if len(segments)<3 or segments[0]["type"]!="straight" or segments[1]["type"]!="arc":
+                p.error("headland example requires straight then arc")
+            segments[1]["radius"]=layout["row_spacing"]/2
+            segments[1]["angle_deg"]=180
+            obstacles=scene.extract_cells(np.flatnonzero(~np.isin(labels["organ_type"],
+                [ROLES.index("ground"),ROLES.index("grass")])))
+            end_x=obstacles.bounds[1]+1.0
+            xy[0]=end_x-float(segments[0]["length"])
+            if args.terrain_following and end_x+segments[1]["radius"]+1.0>terrain.bounds[1]:
+                p.error("headland terrain too short; regenerate orchard with updated ground margin")
         hit,_=terrain.ray_trace([*xy,scene.bounds[5]+10],[*xy,scene.bounds[4]-10],first_point=True)
         if np.asarray(hit).size!=3:
             p.error("start outside terrain")
@@ -87,9 +104,7 @@ def main():
     vehicle=Motion(np.asarray(start)-heading.apply(lidar_offset),heading.apply([args.speed,0,0]),
         [0,0,args.vehicle_yaw],args.translation_amplitude,args.rotation_amplitude,
         frequency_hz=mc["frequency_hz"],seed=args.seed)
-    trajectory_config=None
     if args.trajectory:
-        trajectory_config=yaml.safe_load(args.trajectory.read_text())
         vehicle=SegmentMotion(np.asarray(start)-heading.apply(lidar_offset),args.vehicle_yaw,
             trajectory_config["segments"],translation_amplitude=args.translation_amplitude,
             rotation_amplitude_deg=args.rotation_amplitude,frequency_hz=mc["frequency_hz"],seed=args.seed)
