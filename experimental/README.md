@@ -23,7 +23,7 @@ Embree uses indexed float32 geometry; Numba uses a median-split BVH. Both return
 
 Outputs stationary_scan.vtp and stationary_scan.npz: world and sensor XYZ (NPZ), range and true range, face ID, ring, column, organized range image (NaN for misses/inactive columns), pose, labels and benchmark timings. VTP point colors are displayed by world Z, not semantic truth. Labels: tree_id, branch_id (local to tree), organ_type (index into statistical_orchard.ROLES), support_id; nonapplicable IDs -1. Current statistical pipeline does not export support ownership. Mesh and cloud views are synchronized.
 
-Benchmark reports loading/setup, acceleration build, cold and warm scans, throughput and total elapsed including exports. User-reported Numba baseline: 17,053,656 triangles, 131,200 rays, build 154.48 s, warm 0.34 s, 67,937 returns. Embree confirmed substantially faster by user; exact timings pending.
+Benchmark reports loading/setup, acceleration build, cold and warm scans, throughput and total elapsed including exports. User-reported Numba baseline: 17,053,656 triangles, 131,200 rays, build 154.48 s, warm 0.34 s, 67,937 returns. User-reported Embree benchmark on the same triangle/ray counts: loading/setup 9.13 s, build 13.46 s, first scan 0.06 s, warm scan 0.06 s, throughput 2,128,464 rays/s, total 23.25 s, 67,937 returns. All semantic class counts match the earlier Numba run; pointwise agreement on the full orchard has not been established. Hardware and peak memory not recorded.
 
 ## Other scripts (legacy or inspection)
 - framework_demo.py: rule-based architecture HTML, --full for fruiting branches.
