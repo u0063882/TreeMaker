@@ -27,16 +27,18 @@
 ## P2 — Calibrated moving acquisition
 - [x] Implement Ouster coordinate transforms, beam origin offsets and column conventions; SDK XYZLut comparison user-confirmed for Rev7 metadata.
 - [ ] Verify physical mounting and future Rev8 metadata.
-- [ ] Integrate current statistical orchard and Embree with trajectory acquisition; reuse prepared scene.
-- [ ] Add per-column timestamps and continuous pose evaluation, world/sensor coordinates and deskew reference.
+- [x] Integrate current statistical orchard and Embree with trajectory acquisition; reuse prepared scene.
+- [x] Add per-column timestamps and continuous pose evaluation, world/sensor coordinates and deskew reference.
 - [ ] Optional seeded six-DOF vibration, bumps and true versus nominal pose; disabled by default.
 - [ ] Define shared continuous ground-truth six-DOF trajectory and synchronized sensor clock; derive velocity, acceleration and angular velocity consistently.
 - [ ] Simulate integrated OS0 IMU: body-frame specific force including gravity, angular velocity, configurable sampling, mounting transform, noise, bias and bias drift. Verify sensor conventions and rates against local metadata/documentation before claiming device fidelity.
 - [ ] Simulate external GNSS receiver: configurable synthetic geographic origin and local-to-geodetic transform, antenna lever arm, position/velocity observations, configurable rate, correlated errors, outages and optional RTK accuracy profiles. Do not imply integrated OS0 GNSS.
-- [ ] GNSS configuration 1: single antenna with fixed XYZ lever arm in OS0 sensor frame.
-- [ ] GNSS configuration 2: rigid dual-antenna beam with fixed baseline length, configurable baseline direction and beam-center XYZ offset in OS0 sensor frame. Derive both antenna lever arms; preserve true baseline under six-DOF motion. Export both antenna observations and optional baseline-constrained heading corrected for mounting orientation. Model shared and differential errors separately; heading available at standstill, not full three-axis attitude from one baseline. Mounting dimensions and rates remain configurable, not measured defaults.
+- [x] GNSS configuration 1: single antenna with fixed XYZ lever arm in OS0 sensor frame.
+- [x] GNSS configuration 2: rigid dual-antenna beam with fixed baseline length, configurable baseline direction and beam-center XYZ offset in OS0 sensor frame. Derive both antenna lever arms; preserve true baseline under six-DOF motion. Export both antenna observations and optional baseline-constrained heading corrected for mounting orientation. Model shared and differential errors separately; heading available at standstill, not full three-axis attitude from one baseline. Mounting dimensions and rates remain configurable, not measured defaults.
 - [ ] Export synchronized LiDAR, IMU, GNSS and exact ground-truth trajectory with timestamps, coordinate frames, units, extrinsics and reproducible metadata; adapt to GreenSpray formats after inspecting actual schemas.
 - [ ] Validate stationary gravity, constant velocity, known rotations, lever-arm effects and clock alignment analytically.
+
+- [ ] Validate vehicle and sensor mounting transforms and heading independently; add terrain-following vehicle trajectory.
 
 ## P3 — Sensor realism
 - [x] Provisional organ-based NIR reflectance, including grass and soil; configurable overrides.
@@ -60,6 +62,6 @@
 - [ ] Document aggregate measurement sources, sample sizes, engineering assumptions and generator versions.
 - [ ] Keep reference photos, individual records, raw scans and private metadata local. No exact reference-tree reconstruction or real test-performance tuning.
 
-Next implementation milestone after documentation and regression checks: continuous moving acquisition, initially straight level trajectories, then per-column poses and optional vibration. Keep stationary optical models optional and avoid claiming calibrated optical fidelity.
+Current prototype: continuous moving acquisition, optional sinusoidal vibration, single/dual GNSS, IMU, 180/360 degree acquisition, editable default OS0 JSON, navigation viewer and diagnostics. Vehicle frame and rigid mounts implemented; runtime validation pending. Next: regression checks and terrain-following vehicle motion. Keep stationary optical models optional and avoid claiming calibrated optical fidelity.
 
 Earlier discrete moving_demo.py is a legacy proof of concept, not integrated with the current statistical orchard or per-column motion. Historical development notes remain in Git history.
