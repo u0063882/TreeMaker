@@ -12,6 +12,7 @@ from treemaker.lidar.motion import Motion
 from treemaker.lidar.terrain_motion import TerrainMotion
 from treemaker.scene.surface import extract_surface
 from treemaker.lidar.moving import acquire_frame
+from treemaker.lidar.materials import REFLECTANCE
 from treemaker.lidar.navigation import imu,gnss
 from treemaker.lidar.raycast import prepare_scene
 from treemaker.scene.orchard import ROLES
@@ -29,6 +30,12 @@ def main():
     p.add_argument("--duration",type=float,default=2.)
     p.add_argument("--yaw",type=float,help="Override OS0 mounting yaw relative to vehicle")
     p.add_argument("--terrain-following",action="store_true",help="Follow smoothed four-wheel ground profile")
+    p.add_argument("--mode",choices=["ideal","footprint","optical"],default="ideal")
+    p.add_argument("--samples",type=int,default=16)
+    p.add_argument("--divergence",type=float,default=.35)
+    p.add_argument("--jitter-mm",type=float,default=10.)
+    p.add_argument("--signal-threshold",type=float,default=.001)
+    p.add_argument("--material-json",type=Path)
     p.add_argument("--full-azimuth",action="store_true",help="Acquire all columns, ignoring the metadata window")
     p.add_argument("--imu-hz",type=float,default=None)
     p.add_argument("--gnss-hz",type=float,default=None)
@@ -93,10 +100,22 @@ def main():
     hz=float(fmt.get("fps",10))
     window=None if args.full_azimuth else fmt.get("column_window")
     mesh=trimesh.Trimesh(vertices=scene.points,faces=scene.faces.reshape(-1,4)[:,1:],process=False)
+    normals=reflectance=None
+    materials=dict(REFLECTANCE)
+    if args.material_json:
+        materials.update(json.loads(args.material_json.read_text()))
+    if args.mode=="optical":
+        values=np.array([materials[k] for k in ROLES],dtype=float)
+        if not np.isfinite(values).all() or np.any((values<0)|(values>1)):
+            p.error("reflectance must be finite and between zero and one")
+        normals=mesh.face_normals
+        reflectance=values[labels["organ_type"]]
     prepared=prepare_scene(mesh,"embree")
     args.output.mkdir(parents=True,exist_ok=True)
     for i in range(int(np.floor(args.duration*hz+1e-9))):
-        out=acquire_frame(prepared,labels,motion,meta,i/hz,columns=columns,hz=hz,window=window)
+        out=acquire_frame(prepared,labels,motion,meta,i/hz,columns=columns,hz=hz,window=window,mode=args.mode,samples=args.samples,
+            divergence_deg=args.divergence,jitter_mm=args.jitter_mm,threshold=args.signal_threshold,
+            normals=normals,reflectance=reflectance,seed=args.seed,frame=i)
         out["frame_id"]=i
         np.savez_compressed(args.output/f"frame_{i:04d}.npz",**out)
         print(f"Frame {i}: {len(out['xyz']):,} returns",flush=True)
@@ -116,7 +135,8 @@ def main():
     settings.update(vehicle_config=cfg,resolved_mounts=dict(lidar_offset=lidar_offset.tolist(),lidar_euler_deg=mount_euler,gnss_offset=gps_offset.tolist(),gnss_direction=np.asarray(gps_direction).tolist()),heading_reference="vehicle +X",calibration_geometry={k:meta[k] for k in ("beam_intrinsics","lidar_intrinsics","lidar_data_format") if k in meta} if meta.get("description","").startswith("Synthetic OS0") else None,start=start,lidar_hz=hz,columns=columns,column_window=window,
         world_frame="local X east Y north Z up",time_units="seconds",gyro_units="rad/s",
         acceleration_units="m/s^2",position_units="m",quaternion_order="xyzw",
-        model="geometric first hit; provisional navigation noise; local GNSS only")
+        material_reflectance=materials if args.mode=="optical" else None,
+        model=args.mode+"; uncalibrated optical and navigation priors; local GNSS only")
     (args.output/"metadata.json").write_text(json.dumps(settings,indent=2))
 
 
