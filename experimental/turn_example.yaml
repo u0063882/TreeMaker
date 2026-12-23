@@ -1,3 +1,4 @@
+headland: true
 segments:
   - type: straight
     length: 2.0
