@@ -50,7 +50,7 @@ def main():
         actor.SetVisibility(bool(len(x)))
         if len(x):
             actor.mapper.dataset=cloud(x)
-        status.SetInput(f"Frame {i+1}/{len(frames)} | {len(x):,} points | "
+        status.SetText(2, f"Frame {i+1}/{len(frames)} | {len(x):,} points | "
                         +("Playing" if state["playing"] else "Paused"))
         plot.render()
     def toggle():
@@ -68,7 +68,7 @@ def main():
     plot.add_key_event("Left",lambda:step(-1))
     plot.add_key_event("Right",lambda:step(1))
     display()
-    # VTK repeating timer runs on the GUI thread; camera is never reset on updates.
+    # Poll GUI events on the main thread; camera is never reset on updates.
     plot.show(interactive_update=True,auto_close=False)
     import time
     period=1/args.fps
