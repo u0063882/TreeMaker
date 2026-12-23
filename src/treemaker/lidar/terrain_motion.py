@@ -11,7 +11,7 @@ class TerrainMotion:
         if not np.isfinite([duration,wheelbase,track_width,spacing,smoothing]).all() or min(duration,wheelbase,track_width,spacing)<=0 or smoothing<0:
             raise ValueError("invalid terrain motion dimensions")
         self.base=base
-        speed=np.linalg.norm(base.velocity[:2])
+        speed=getattr(base,'max_speed',np.linalg.norm(base.velocity[:2]))
         dt=min(.05,spacing/max(speed,.01))
         pad=max(.2,4*smoothing/max(speed,.01)) if speed>0 else .2
         t=np.linspace(-pad,duration+pad,int(np.ceil((duration+2*pad)/dt))+1)
@@ -19,6 +19,12 @@ class TerrainMotion:
         xy=(base.start+t[:,None]*base.velocity)[:,:2]
         offsets=yaw.apply([[wheelbase/2,track_width/2,0],[wheelbase/2,-track_width/2,0],
                            [-wheelbase/2,track_width/2,0],[-wheelbase/2,-track_width/2,0]])[:,:2]
+        if hasattr(base,"nominal_pose"):
+            pos,heading=base.nominal_pose(t)
+            xy=pos[:,:2]
+            local=np.array([[wheelbase/2,track_width/2,0],[wheelbase/2,-track_width/2,0],
+                            [-wheelbase/2,track_width/2,0],[-wheelbase/2,-track_width/2,0]])
+            offsets=np.stack([heading.apply(v)[:,:2] for v in local],axis=1)
         z=np.asarray(elevation((xy[:,None,:]+offsets).reshape(-1,2))).reshape(-1,4)
         if not np.isfinite(z).all():
             raise ValueError("wheel path leaves terrain; shorten duration or change start")
@@ -37,6 +43,8 @@ class TerrainMotion:
         p[:,2]+=h-self.height0
         # Apply terrain tilt in the nominal vehicle frame, then vibration.
         yaw=Rotation.from_euler("z",self.base.euler[2],degrees=True)
+        if hasattr(self.base,"nominal_pose"):
+            _,yaw=self.base.nominal_pose(t)
         tilt=Rotation.from_euler("xyz",np.column_stack([roll,pitch,np.zeros_like(roll)]))
         return p,yaw*tilt*yaw.inv()*r
 
