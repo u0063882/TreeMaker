@@ -6,7 +6,7 @@ REFLECTANCE = {
     "trunk": .30, "leader": .30, "scaffold": .30,
     "basal_stub": .30, "fruiting_branch": .35, "secondary": .35,
     "spur": .35, "shoot": .45, "bamboo": .45,
-    "post": .35, "wire": .20, "ground": .25,
+    "post": .35, "wire": .20, "ground": .25, "grass": .55,
 }
 
 
