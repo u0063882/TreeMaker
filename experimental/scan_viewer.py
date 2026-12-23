@@ -68,21 +68,23 @@ def main():
     plot.add_key_event("Left",lambda:step(-1))
     plot.add_key_event("Right",lambda:step(1))
     display()
-    # Poll GUI events on the main thread; camera is never reset on updates.
-    plot.show(interactive_update=True,auto_close=False)
-    import time
-    period=1/args.fps
-    deadline=time.monotonic()+period
-    try:
-        while not plot._closed:
-            plot.update(stime=1,force_redraw=False)
-            now=time.monotonic()
-            if now>=deadline:
-                tick()
-                deadline=now+period
-            time.sleep(.005)
-    finally:
-        plot.close()
+    # Let VTK own the GUI event loop and timer lifecycle.
+    interactor=plot.iren.interactor
+    timer_id=None
+    def on_timer(obj,event):
+        if timer_id is not None and obj.GetTimerEventId()==timer_id:
+            tick()
+    def on_exit(obj,event):
+        nonlocal timer_id
+        state["playing"]=False
+        if timer_id is not None:
+            obj.DestroyTimer(timer_id)
+            timer_id=None
+    interactor.AddObserver("TimerEvent",on_timer)
+    interactor.AddObserver("ExitEvent",on_exit)
+    interactor.Initialize()
+    timer_id=interactor.CreateRepeatingTimer(max(1,round(1000/args.fps)))
+    plot.show()
 
 
 if __name__=="__main__":
