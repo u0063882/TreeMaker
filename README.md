@@ -34,7 +34,7 @@ cd experimental
 python statistical_orchard.py --bark
 python stationary_scan.py
 ```
-The first command generates an 8 x 8 orchard and opens PyVista; close the viewer before running the scanner. The scanner loads orchard_8x8.vtp and its JSON sidecar. It defaults to a level sensor 2 m above local terrain in the central alley. Without calibration it uses idealized 128 beams and 1024 columns over 360 degrees.
+The first command generates an 8 x 8 orchard and opens PyVista; close the viewer before running the scanner. The scanner loads orchard_8x8.vtp and its JSON sidecar. It defaults to a level sensor 2 m above local terrain in the central alley. By default it uses experimental/default_os0.json, an editable synthetic OS0-like configuration. Use --idealized for the previous uniform radial model.
 
 For a local Ouster metadata JSON:
 ```bash
@@ -46,8 +46,8 @@ For a smaller orchard use --rows 2 --count 3 --output small.vtp on the generator
 
 For a material-aware stationary sequence (use the same scene and calibration throughout):
 ```bash
-python stationary_scan.py --calibration path/to/metadata.json --output stationary_calibrated --no-show
-python footprint_scan.py --calibration path/to/metadata.json --materials --output footprint_materials
+python stationary_scan.py --output stationary_calibrated --no-show
+python footprint_scan.py --materials --output footprint_materials
 python scan_viewer.py footprint_materials
 ```
 Optical parameters are uncalibrated placeholders; grass is a terrain surface material, not blade geometry. See the experimental README for details.
@@ -65,3 +65,14 @@ Morphology is informed by qualitative orchard imagery and user-authorized aggreg
 - [Orchard background](docs/orchard_background.md)
 
 Run python -m pytest from the root. The user confirmed 23 tests passing on Windows after package migration and environment isolation. Analytical backend agreement, statistical generation and scene labels are covered; representative full-orchard backend agreement and physical optical calibration remain open. The user subsequently confirmed SDK projection validation and stationary stochastic, footprint, material, grass and playback workflows. A fresh full test run is still needed. Next priority: calibrated moving acquisition with per-column poses and timestamps. See [repository layout](docs/repository_layout.md).
+
+## Editable sensor configuration and moving acquisition
+
+The tracked experimental/default_os0.json is synthetic, not factory calibration or complete SDK metadata. Edit or copy it to change beam geometry, columns, frequency and acquisition window; --calibration selects an alternative file. Use identical geometry for stationary references and subsequent optical experiments. validate_ouster.py still requires genuine SDK-compatible metadata.
+
+From experimental/:
+```bash
+python multisensor_scan.py --gnss-mode dual --output moving_dual
+python scan_viewer.py moving_dual
+```
+Use --gnss-mode single for one antenna, --gnss-offset for the lever arm or dual beam centre, --baseline-length and --baseline-direction for the rigid dual baseline. Choose a new empty output directory for each run. Moving acquisition currently uses geometric first hits, local metric GNSS, provisional IMU/GNSS noise and optional sinusoidal vibration. It is not yet a validated physical navigation model.
