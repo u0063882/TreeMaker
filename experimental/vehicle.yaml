@@ -8,7 +8,7 @@ imu:
   euler_deg: [0, 0, 0]
   rate_hz: 100
 gnss:
-  mode: dual
+  mode: single
   offset: [0, 0, 2.3]
   baseline_length: 1.0
   baseline_direction: [0, 1, 0]
