@@ -56,7 +56,7 @@ class SegmentMotion(Motion):
             u=(t[mask]-a)/(b-a)
             q=u**3*(10+u*(-15+6*u))
             p[mask],yaw[mask]=self._geometry(origin,heading,length,angle,q)
-        return p,Rotation.from_euler("z",yaw)
+        return p,Rotation.from_euler("z",yaw[:,None])
 
     def pose(self,t):
         t=np.atleast_1d(np.asarray(t,dtype=float))
