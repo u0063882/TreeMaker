@@ -37,7 +37,7 @@ def main():
         xy=[(meta["count"]-1)*meta["tree_spacing"]/2,(middle+.5)*meta["row_spacing"]]
     else:
         xy=args.xy
-    ground=extract_surface(scene.extract_cells(np.flatnonzero(scene.cell_data["organ_type"]==ROLES.index("ground"))))
+    ground=extract_surface(scene.extract_cells(np.flatnonzero(np.isin(scene.cell_data["organ_type"],[ROLES.index("ground"),ROLES.index("grass")]))))
     if not ground.n_cells: p.error("scene must include ground")
     hits,_=ground.ray_trace([*xy,scene.bounds[5]+10],[*xy,scene.bounds[4]-10],first_point=True)
     if np.asarray(hits).size!=3: p.error("sensor XY outside ground")
