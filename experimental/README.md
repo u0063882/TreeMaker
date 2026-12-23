@@ -15,7 +15,7 @@ Outputs: labelled binary VTP and JSON sidecar with generation settings and tree 
 ```bash
 python stationary_scan.py --calibration path/to/metadata.json
 ```
-Default scene orchard_8x8.vtp; --scene selects another. Default position is central alley midpoint, 2 m above local ground; --xy X Y and --height override. --yaw defaults to 90 degrees, level sensor. --backend embree (default) or numba; --no-show for benchmarking. --output selects output stem. Without metadata: 128 uniformly spaced elevations +/-45 degrees, 1024 columns, 360 degrees. With metadata: beam altitude and azimuth angles, native columns and inclusive column window. --full-azimuth overrides window; --columns supports 512/1024/2048, native resolution required when retaining metadata window. Default range 0.3–50 m, no noise.
+Default scene orchard_8x8.vtp; --scene selects another. Default position is central alley midpoint, 2 m above local ground; --xy X Y and --height override. --yaw defaults to 90 degrees, level sensor. --backend embree (default) or numba; --no-show for benchmarking. --output selects output stem. Default metadata is default_os0.json beside the script: synthetic 128 beams, 2048 columns, 10 Hz, inclusive window 512–1536. Use --idealized for the previous uniform radial geometry. With metadata: beam altitude and azimuth angles, native columns and inclusive column window. --full-azimuth overrides window; --columns supports 512/1024/2048, native resolution required when retaining metadata window. Default range 0.3–50 m, no noise.
 
 The project sensor metadata describes OS0-128, 2048x10 and columns 512–1536 inclusive (131,200 rays). Keep original metadata local. The idealized simulator uses +X azimuth zero and CCW azimuth toward +Y. Calibrated acquisition uses the Ouster clockwise encoder convention, beam origin offsets and lidar-to-sensor transform. validate_ouster.py compares projection against the official SDK XYZLut at 0.5, 1, 5 and 20 m; the user confirmed PASS for their Rev7 metadata with SDK 2.0.0 (optional local dependency). Firing timing, moving poses and dual returns remain unimplemented. Current yaw aligns the window boundary with the row under simulator conventions; verify physical mounting before claiming calibration fidelity.
 
@@ -27,9 +27,9 @@ Benchmark reports loading/setup, acceleration build, cold and warm scans, throug
 
 ## Stationary stochastic and optical experiments
 ```bash
-python stationary_scan.py --calibration path/to/metadata.json --output stationary_calibrated --no-show
-python stochastic_scan.py --calibration path/to/metadata.json --profile rev7 --output flicker_rev7
-python footprint_scan.py --calibration path/to/metadata.json --materials --output footprint_materials
+python stationary_scan.py --output stationary_calibrated --no-show
+python stochastic_scan.py --profile rev7 --output flicker_rev7
+python footprint_scan.py --materials --output footprint_materials
 python scan_viewer.py footprint_materials
 ```
 Use matching scene and reference via --scene and --reference when using a nondefault orchard. Output directories must be empty. Default sequences contain 20 frames at 10 fps. Viewer controls: Space pause/play, Left/Right step, R reset camera. Optional --scene overlays geometry. The user confirmed these workflows on Windows.
@@ -48,3 +48,14 @@ Stochastic profiles use provisional Rev7 10 mm and Rev8 4 mm Gaussian jitter def
 - growth.py, presets/, meshing.py, supports.py, fruiting_wood.py, lidar.py and trajectory.py are compatibility imports or legacy configuration copies; active implementations and statistical presets live under src/treemaker/.
 
 Keep generated files and private references outside Git. See root TODO.md for consolidation and moving acquisition priorities.
+
+## Editable sensor configuration and moving acquisition
+
+The tracked experimental/default_os0.json is synthetic, not factory calibration or complete SDK metadata. Edit or copy it to change beam geometry, columns, frequency and acquisition window; --calibration selects an alternative file. Use identical geometry for stationary references and subsequent optical experiments. validate_ouster.py still requires genuine SDK-compatible metadata.
+
+From experimental/:
+```bash
+python multisensor_scan.py --gnss-mode dual --output moving_dual
+python scan_viewer.py moving_dual
+```
+Use --gnss-mode single for one antenna, --gnss-offset for the lever arm or dual beam centre, --baseline-length and --baseline-direction for the rigid dual baseline. Choose a new empty output directory for each run. Moving acquisition currently uses geometric first hits, local metric GNSS, provisional IMU/GNSS noise and optional sinusoidal vibration. It is not yet a validated physical navigation model.
