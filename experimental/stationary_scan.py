@@ -4,6 +4,7 @@ from pathlib import Path
 import time
 import numpy as np
 import pyvista as pv
+from treemaker.scene.surface import extract_surface
 import trimesh
 from lidar import scan, prepare_scene
 from statistical_orchard import ROLES, COLORS
@@ -36,7 +37,7 @@ def main():
         xy=[(meta["count"]-1)*meta["tree_spacing"]/2,(middle+.5)*meta["row_spacing"]]
     else:
         xy=args.xy
-    ground=scene.extract_cells(np.flatnonzero(scene.cell_data["organ_type"]==ROLES.index("ground"))).extract_surface()
+    ground=extract_surface(scene.extract_cells(np.flatnonzero(scene.cell_data["organ_type"]==ROLES.index("ground"))))
     if not ground.n_cells: p.error("scene must include ground")
     hits,_=ground.ray_trace([*xy,scene.bounds[5]+10],[*xy,scene.bounds[4]-10],first_point=True)
     if np.asarray(hits).size!=3: p.error("sensor XY outside ground")
