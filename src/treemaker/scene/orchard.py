@@ -31,7 +31,7 @@ def build_scene(args):
     # Bounded, reproducible multi-scale terrain; interpolate the actual mesh surface.
     import trimesh
     x=(args.count-1)*args.tree_spacing; y=(args.rows-1)*args.row_spacing
-    margin=max(3.,args.plant_jitter_x+1.,args.plant_jitter_y+args.row_jitter+1.,support_cfg.get("trellis",{}).get("end_margin",.5)+1.)
+    margin=max(6.,args.plant_jitter_x+1.,args.plant_jitter_y+args.row_jitter+1.,support_cfg.get("trellis",{}).get("end_margin",.5)+1.)
     gx=np.linspace(-margin,x+margin,int(np.ceil((x+2*margin)/.15))+1)
     gy=np.linspace(-margin,y+margin,int(np.ceil((y+2*margin)/.15))+1)
     bare_width=getattr(args,"bare_strip_width",1.)
