@@ -8,8 +8,8 @@ from ..architecture.statistical import build, STATS
 from ..geometry.meshing import mesh_branches
 from ..geometry.supports import tree_supports, row_supports, rod
 
-ROLES=["trunk","leader","scaffold","basal_stub","fruiting_branch","secondary","spur","shoot","bamboo","post","wire","ground"]
-COLORS=np.array([[105,76,51],[128,94,63],[139,103,67],[128,94,63],[146,100,62],[155,111,70],[160,119,76],[175,142,93],[180,161,107],[115,115,105],[150,155,160],[120,105,82]],dtype=np.uint8)
+ROLES=["trunk","leader","scaffold","basal_stub","fruiting_branch","secondary","spur","shoot","bamboo","post","wire","ground","grass"]
+COLORS=np.array([[105,76,51],[128,94,63],[139,103,67],[128,94,63],[146,100,62],[155,111,70],[160,119,76],[175,142,93],[180,161,107],[115,115,105],[150,155,160],[120,105,82],[91,135,65]],dtype=np.uint8)
 
 def poly(mesh,origin,tree_id,branch_ids,roles,support_id=-1):
     f=np.asarray(mesh.faces,dtype=np.int64)
@@ -34,6 +34,14 @@ def build_scene(args):
     margin=max(3.,args.plant_jitter_x+1.,args.plant_jitter_y+args.row_jitter+1.,support_cfg.get("trellis",{}).get("end_margin",.5)+1.)
     gx=np.linspace(-margin,x+margin,int(np.ceil((x+2*margin)/.15))+1)
     gy=np.linspace(-margin,y+margin,int(np.ceil((y+2*margin)/.15))+1)
+    bare_width=getattr(args,"bare_strip_width",1.)
+    grass_enabled=not getattr(args,"no_grass",False)
+    if not np.isfinite(bare_width) or not 0<=bare_width<=args.row_spacing:
+        raise ValueError("invalid bare strip width")
+    row_centers=np.arange(args.rows)*args.row_spacing+row_offsets
+    if grass_enabled:
+        edges=np.concatenate([row_centers-bare_width/2,row_centers+bare_width/2])
+        gy=np.unique(np.concatenate([gy,edges]))
     X,Y=np.meshgrid(gx,gy,indexing="ij")
     terrain_rng=np.random.default_rng(np.random.SeedSequence([args.seed,995]))
     Z=np.zeros_like(X)
@@ -96,7 +104,12 @@ def build_scene(args):
         faces=np.vstack([np.column_stack([a,b,c]),np.column_stack([a,c,d])])
         m=trimesh.Trimesh(vertices=np.column_stack([X.ravel(),Y.ravel(),Z.ravel()]),faces=faces,process=False)
         n=len(faces)
-        parts.append(poly(m,np.zeros(3),-1,np.full(n,-1),np.full(n,ROLES.index("ground"))))
+        roles=np.full(n,ROLES.index("ground"))
+        if grass_enabled:
+            cy=m.vertices[faces,1].mean(axis=1)
+            bare=np.min(np.abs(cy[:,None]-row_centers),axis=1)<bare_width/2
+            roles[~bare]=ROLES.index("grass")
+        parts.append(poly(m,np.zeros(3),-1,np.full(n,-1),roles))
     scene=extract_surface(pv.MultiBlock(parts).combine(merge_points=False))
     return scene,records
 
