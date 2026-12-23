@@ -2,6 +2,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 from numba import njit, prange
+from .ouster import beam_geometry
 
 # Median-split bounding volume hierarchy; portable fallback without Embree/rtree.
 def build_bvh(tri):
@@ -16,9 +17,10 @@ def build_bvh(tri):
     build(np.arange(len(tri))); return np.array([n[0] for n in nodes]),np.array([n[1] for n in nodes]),np.array([n[2:] for n in nodes]),np.array(order)
 
 @njit(parallel=True)
-def cast(origin, dirs, tri, lo,hi,nodes,order,maxrange):
+def cast(origins, dirs, tri, lo,hi,nodes,order,maxrange):
     ranges=np.full(len(dirs),np.inf); faces=np.full(len(dirs),-1,np.int64);  
     for i in prange(len(dirs)):
+        origin=origins[i]
         stack=np.empty(128,np.int64)
         d=np.ascontiguousarray(dirs[i]); best=maxrange; top=1; stack[0]=0
         while top:
@@ -66,8 +68,41 @@ def cast_prepared(prepared, origin, dirs, maxrange):
         valid = (faces >= 0) & (ranges > 1e-8) & (ranges < maxrange)
         return np.where(valid, ranges, np.inf), np.where(valid, faces, -1)
     tri,bvh=prepared
-    return cast(origin,dirs,tri,*bvh,maxrange)
+    return cast(np.ascontiguousarray(np.broadcast_to(origin, dirs.shape)),dirs,tri,*bvh,maxrange)
 
-def scan(mesh, position, euler_deg=(0,0,0), columns=1024, elevations=None, azimuth_offsets=None, min_range=.3,max_range=50.,noise_std=0.,seed=0,prepared=None,column_window=None):
-    el=np.deg2rad(np.linspace(45,-45,128) if elevations is None else elevations); offsets=np.deg2rad(np.zeros(len(el)) if azimuth_offsets is None else azimuth_offsets); active=np.arange(columns); active=active if column_window is None else active[((active>=column_window[0])&(active<=column_window[1])) if column_window[0]<=column_window[1] else ((active>=column_window[0])|(active<=column_window[1]))]; az=active*2*np.pi/columns+offsets[:,None]; ce=np.cos(el)[:,None]; local=np.stack([ce*np.cos(az),ce*np.sin(az),np.broadcast_to(np.sin(el)[:,None],az.shape)],axis=-1).reshape(-1,3); dirs=Rotation.from_euler('xyz',euler_deg,degrees=True).apply(local); origin=np.asarray(position,dtype=float); prepared=prepare_scene(mesh) if prepared is None else prepared; ranges,faces=cast_prepared(prepared,origin,dirs,max_range); valid=(faces>=0)&(ranges>=min_range); measured=ranges[valid]+np.random.default_rng(seed).normal(0,noise_std,valid.sum()); measured=np.clip(measured,min_range,max_range); idx=np.flatnonzero(valid); ring=idx//len(active); column=active[idx%len(active)]; image=np.full(len(el)*columns,np.nan); image[ring*columns+column]=measured
-    return dict(xyz=origin+dirs[idx]*measured[:,None],xyz_sensor=local[idx]*measured[:,None],range=measured,true_range=ranges[idx],face_id=faces[idx],ring=ring,column=column,range_image=image.reshape(len(el),columns),position=origin,euler_deg=np.asarray(euler_deg))
+def scan(mesh, position, euler_deg=(0,0,0), columns=1024, elevations=None, azimuth_offsets=None, min_range=.3,max_range=50.,noise_std=0.,seed=0,prepared=None,column_window=None,calibration=None):
+    active=np.arange(columns)
+    if column_window is not None:
+        a,b=column_window
+        active=active[((active>=a)&(active<=b)) if a<=b else ((active>=a)|(active<=b))]
+    if calibration is None:
+        el=np.deg2rad(np.linspace(45,-45,128) if elevations is None else elevations)
+        offsets=np.deg2rad(np.zeros(len(el)) if azimuth_offsets is None else azimuth_offsets)
+        az=active*2*np.pi/columns+offsets[:,None]
+        ce=np.cos(el)[:,None]
+        local=np.stack([ce*np.cos(az),ce*np.sin(az),np.broadcast_to(np.sin(el)[:,None],az.shape)],axis=-1).reshape(-1,3)
+        optical=np.zeros_like(local)
+        offset=0.
+        rings=len(el)
+    else:
+        if elevations is not None or azimuth_offsets is not None:
+            raise ValueError("calibration replaces explicit beam angles")
+        optical,local,offset=beam_geometry(calibration,columns,active)
+        rings=len(calibration.get("beam_intrinsics",calibration)["beam_altitude_angles"])
+    rotation=Rotation.from_euler('xyz',euler_deg,degrees=True)
+    dirs=rotation.apply(local)
+    origin=np.asarray(position,dtype=float)
+    origins=origin+rotation.apply(optical)
+    prepared=prepare_scene(mesh) if prepared is None else prepared
+    distances,faces=cast_prepared(prepared,origins,dirs,max_range-offset)
+    ranges=distances+offset
+    valid=(faces>=0)&(ranges>=min_range)
+    measured=ranges[valid]+np.random.default_rng(seed).normal(0,noise_std,valid.sum())
+    measured=np.clip(measured,min_range,max_range)
+    idx=np.flatnonzero(valid)
+    ring=idx//len(active)
+    column=active[idx%len(active)]
+    image=np.full(rings*columns,np.nan)
+    image[ring*columns+column]=measured
+    xyz_sensor=optical[idx]+local[idx]*(measured-offset)[:,None]
+    return dict(xyz=origin+rotation.apply(xyz_sensor),xyz_sensor=xyz_sensor,range=measured,true_range=ranges[idx],face_id=faces[idx],ring=ring,column=column,range_image=image.reshape(rings,columns),position=origin,euler_deg=np.asarray(euler_deg))
