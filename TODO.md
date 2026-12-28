@@ -68,7 +68,9 @@ Details, existing tools and checks are in docs/next_steps.md, steps 8-13. Prefer
 - [ ] Unpruned winter trees: learn from the December 2024 ZED images, with many thin upright young shoots.
 - [ ] Formal branch generation rules, L-system or similar, building on the existing `productions` in the presets.
 - [ ] Compare winter, spring and summer point clouds to measure canopy swelling, then use it in mesh generation.
-- [ ] SLAM on moving recordings, real and simulated, based on the Ouster SDK; start with winter.
+- [x] SLAM on moving recordings, real and simulated, based on the Ouster SDK, with map image and GIF (docs/slam.md). Checked on four winter drives: two chandelier (one unseen), one V-hedge and one spindle (both unseen).
+- [x] SLAM: remove the operator and other moving objects from the map; optional GPS placement and correction (docs/slam.md).
+- [ ] SLAM: spring drives, more GPS drives with fix quality and antenna position, loop closure on long drives.
 - [ ] Belgian grape vineyard as an extra system, as mesh and point cloud.
 - [ ] LiDAR reflectance returns that match what the real sensor reports.
 

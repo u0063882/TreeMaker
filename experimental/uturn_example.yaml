@@ -1,0 +1,5 @@
+headland: true
+segments:
+  - {type: straight, length: 8.0, speed: 1.2}
+  - {type: arc, radius: 1.75, angle_deg: 180, speed: 0.8}
+  - {type: straight, length: 8.0, speed: 1.2}

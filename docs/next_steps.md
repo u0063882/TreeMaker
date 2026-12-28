@@ -41,7 +41,7 @@ The project measures three moments per year, so foliage matters for spraying. Su
 
 # Requested additions (28 December 2026)
 
-Not yet ranked against steps 1-7. None has been started. Use existing open-source tools where they fit; check licence and dependencies before installing any, because this repository is public.
+Not yet ranked against steps 1-7. Only step 11 has been started; the user gave it first priority. Use existing open-source tools where they fit; check licence and dependencies before installing any, because this repository is public.
 
 ## 8. Unpruned winter trees
 The end-of-season recordings of 10 December 2024 (ZED snapshots and point clouds) show trees before pruning, with many thin young shoots standing upright.
@@ -64,12 +64,12 @@ Snapshot scans exist for all three systems in winter, spring and summer 2024.
 - Check: simulated winter-to-summer change against tuning scans, then the held-out scans once.
 
 ## 11. SLAM on moving recordings
-One tool for real and simulated recordings. Recordings before 2026 have no GPS, later ones do (confirm for the December 2024 GPS test).
-- The installed Ouster SDK 2.0.0 already has SLAM, localization, trajectory export and a pose optimizer with absolute-position constraints, a possible route for GPS. Its SLAM builds on KISS-ICP. Write only what is missing.
-- The winter 2024 recordings use firmware 3.0.1. According to the Ouster documentation, IMU-based motion correction needs 3.2 or later, so expect the constant-velocity method.
-- Order: shortest winter chandelier recording; then a converter from simulated frames to the SDK format, so that both follow the same path; then GPS.
-- Risk: repeating rows look alike, so position along the row can slip.
-- Check: simulated runs against the known true trajectory (absolute and relative error; [evo](https://github.com/MichaelGrupp/evo), GPL, is a candidate). Real runs without GPS have no truth: use row straightness, row spacing and doubled trunks or posts.
+First version done: `experimental/slam.py` for real and simulated recordings. Method, results and data used are in docs/slam.md.
+- Works with unchanged settings on winter chandelier, spindle and V-hedge and on one summer drive with GPS. People are filtered out of the map.
+- Simulated branches were too clean. Signal noise, beam offsets and merging of close surfaces are now options and close over half of the blur gap (docs/slam.md). Left: extra jitter while driving (more sensor sway in vehicle.yaml, wind), then twig density.
+- A second round over the whole drive halves the largest error in simulation; on the real 14:26 drive the gain is about 2 mm. Next check: a few surveyed targets in the orchard, as real accuracy is still unknown.
+- GPS can place the map or correct slow drift. On the summer drive the GPS seems to wander by tens of centimetres, so correction needs a better GPS log (fix quality, antenna position) and a longer drive to be of use.
+- Long drives: loop closure with the same pose optimizer. Repeating rows look alike, so check for slips along the row.
 
 ## 12. Belgian grape vineyard
 A new system next to chandelier, spindle and V-hedge, using the same mesh, label and scan steps.

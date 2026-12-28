@@ -39,7 +39,9 @@ def main():
     p.add_argument("--samples",type=int,default=16)
     p.add_argument("--divergence",type=float,default=.35)
     p.add_argument("--jitter-mm",type=float,default=10.)
-    p.add_argument("--noise",choices=NOISE_MODELS,default="constant",help="Range noise: constant uses --jitter-mm; measured grows with range and ignores it")
+    p.add_argument("--noise",choices=NOISE_MODELS,default="constant",help="Range noise: constant uses --jitter-mm; measured grows with range, signal also with less returned light (--mode optical); both ignore it")
+    p.add_argument("--beam-offset-mm",type=float,default=0.,help="Spread of constant range offsets between beams; a real OS0 showed 1.2")
+    p.add_argument("--merge-depth",type=float,default=0.,help="With --returns strongest: surfaces closer together than this (m) in one beam blend into one point between them, less so the further apart; 0.9 fits real OS0 scans")
     p.add_argument("--signal-threshold",type=float,default=.001)
     p.add_argument("--returns",choices=["random","strongest"],default="random",help="Target chosen within each footprint; strongest ignores --signal-threshold")
     p.add_argument("--min-fraction",type=float,help="Smallest beam share that counts as a target; default 0.1 random, 0.03 strongest")
@@ -73,6 +75,10 @@ def main():
         p.error("duration and rates must be positive")
     if args.returns=="strongest" and args.mode=="ideal": p.error("--returns strongest requires --mode footprint or optical")
     if args.noise=="measured" and args.mode=="ideal": p.error("--noise measured requires --mode footprint or optical")
+    if args.noise=="signal" and args.mode!="optical": p.error("--noise signal requires --mode optical")
+    if not np.isfinite([args.beam_offset_mm,args.merge_depth]).all() or min(args.beam_offset_mm,args.merge_depth)<0: p.error("beam offset and merge depth must not be negative")
+    if args.beam_offset_mm and args.mode=="ideal": p.error("--beam-offset-mm requires --mode footprint or optical")
+    if args.merge_depth and args.returns!="strongest": p.error("--merge-depth requires --returns strongest")
     if args.min_fraction is None: args.min_fraction=MIN_FRACTION[args.returns]
     if not 0<=args.min_fraction<=1: p.error("minimum fraction must be between zero and one")
     if args.output.exists() and any(args.output.iterdir()):
@@ -154,7 +160,8 @@ def main():
         out=acquire_frame(prepared,labels,motion,meta,i/hz,columns=columns,hz=hz,window=window,mode=args.mode,samples=args.samples,
             divergence_deg=args.divergence,jitter_mm=args.jitter_mm,threshold=args.signal_threshold,
             normals=normals,reflectance=reflectance,seed=args.seed,frame=i,
-            returns=args.returns,min_fraction=args.min_fraction,noise=args.noise)
+            returns=args.returns,min_fraction=args.min_fraction,noise=args.noise,
+            beam_offset_mm=args.beam_offset_mm,merge_depth=args.merge_depth)
         out["frame_id"]=i
         np.savez_compressed(args.output/f"frame_{i:04d}.npz",**out)
         print(f"Frame {i}: {len(out['xyz']):,} returns",flush=True)

@@ -125,3 +125,51 @@ def test_measured_noise_in_acquisition():
     np.testing.assert_array_equal(a["range"],b["range"])
     with pytest.raises(ValueError,match="measured noise"):
         _frame(mode="ideal",noise="measured")
+
+
+def test_signal_noise_grows_for_weak_returns():
+    from treemaker.lidar.stochastic import range_sigma
+    s=range_sigma([4.,4.,8.],"signal",reflectivity=[1.,16.,16.])
+    np.testing.assert_allclose(s,np.hypot(3.75,5.47*np.array([4.,1.,2.]))/1000)
+    with pytest.raises(ValueError):
+        range_sigma([4.],"signal")
+    with pytest.raises(ValueError):
+        _frame(returns="strongest",noise="signal")  # footprint mode knows no signal
+    scaled=[]
+    for i in range(6):
+        a=_frame(mode="optical",returns="strongest",noise="signal",frame=i,samples=16)
+        sigma=range_sigma(a["true_range"],"signal",reflectivity=100*a["relative_signal"]*a["true_range"]**2)
+        scaled.append((a["range"]-a["true_range"])/sigma)
+    np.testing.assert_allclose(np.std(np.concatenate(scaled)),1,atol=.05)
+
+
+def test_beam_offsets_are_constant_per_beam():
+    plain=_frame(returns="strongest")
+    a,b=(_frame(returns="strongest",beam_offset_mm=3.,frame=i) for i in (0,1))
+    np.testing.assert_array_equal(a["range"],b["range"])
+    shift=a["range"]-plain["range"]
+    per_beam=[shift[a["ring"]==k] for k in np.unique(a["ring"])]
+    assert max(np.ptp(s) for s in per_beam)<.0021  # whole millimetres
+    assert .0015<np.std([s.mean() for s in per_beam])<.0045
+    np.testing.assert_array_equal(a["true_range"],plain["true_range"])
+
+
+def test_close_surfaces_merge_and_far_ones_do_not():
+    from treemaker.lidar.footprint import merged_ranges
+    ranges=np.array([[2.,2.,2.4,2.4],[2.,2.,3.5,np.inf],[2.,2.,2.,2.],[np.inf]*4])
+    faces=np.where(np.isfinite(ranges),0,-1)
+    chosen=np.array([2.,2.,2.,np.inf])
+    even=np.where(faces>=0,1.,0.)
+    np.testing.assert_allclose(merged_ranges(ranges,faces,chosen,even,depth=.8),[2+.4/3,2.,2.,np.inf])  # half weight at half the depth
+    np.testing.assert_allclose(merged_ranges(ranges,faces,chosen,even,depth=0.),chosen)
+    plain=_frame(returns="strongest")
+    apart=_frame(returns="strongest",merge_depth=.7)  # pole and wall are 6 m apart
+    np.testing.assert_allclose(apart["range"],plain["range"],atol=.02)
+    joined=_frame(returns="strongest",merge_depth=10.)
+    np.testing.assert_array_equal(joined["true_range"],plain["true_range"])
+    np.testing.assert_array_equal(joined["organ_type"],plain["organ_type"])
+    assert np.abs(joined["range"]-plain["range"]).max()>1
+    with pytest.raises(ValueError):
+        _frame(merge_depth=.7)  # random returns
+    with pytest.raises(ValueError):
+        _frame(returns="strongest",merge_depth=-1)

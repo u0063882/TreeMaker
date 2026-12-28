@@ -11,13 +11,21 @@ PROFILES = {
 # scans, 1.4-20 m: floor in mm and growth in mm per metre. One field, one day;
 # larger ranges are extrapolated. See docs/orchard_background.md.
 MEASURED_NOISE = (5.3, 1.3)
-NOISE_MODELS = ("constant", "measured")
+# Noise from received light, fitted to the same seven scans: floor in mm and
+# growth in mm per metre at 1 % reflectivity (scale of 100 = white surface).
+SIGNAL_NOISE = (3.75, 5.47)
+NOISE_MODELS = ("constant", "measured", "signal")
+# Spread between the constant range offsets of single beams, mm; one moving
+# drive with one sensor. See docs/slam.md.
+MEASURED_BEAM_OFFSET = 1.2
 
 
-def range_sigma(ranges, noise="constant", jitter_mm=10.):
+def range_sigma(ranges, noise="constant", jitter_mm=10., reflectivity=None):
     """Standard deviation of range noise in metres.
 
-    constant gives jitter_mm at every range; measured grows with range (m).
+    constant gives jitter_mm at every range; measured grows with range (m);
+    signal also grows as less light returns: sqrt(a^2 + b^2 r^2 / reflectivity),
+    with the reflectivity in percent that the whole beam seems to have.
     """
     if noise not in NOISE_MODELS:
         raise ValueError("unknown noise model")
@@ -25,8 +33,22 @@ def range_sigma(ranges, noise="constant", jitter_mm=10.):
         if not np.isfinite(jitter_mm) or jitter_mm < 0:
             raise ValueError("invalid range jitter")
         return jitter_mm/1000
+    if noise == "signal":
+        if reflectivity is None:
+            raise ValueError("signal noise requires reflectivity")
+        floor, growth = SIGNAL_NOISE
+        # Reflectivity below 0.5 % was not measured.
+        return np.hypot(floor, growth*np.asarray(ranges, dtype=float)/np.sqrt(np.maximum(reflectivity, .5)))/1000
     floor, growth = MEASURED_NOISE
     return np.hypot(floor, growth*np.asarray(ranges, dtype=float))/1000
+
+
+def beam_offsets(rings, spread_mm, seed=42):
+    """Constant range offset of every beam in metres; a property of one sensor."""
+    if not np.isfinite(spread_mm) or spread_mm < 0:
+        raise ValueError("invalid beam offset")
+    rng = np.random.default_rng(np.random.SeedSequence([seed, 4]))
+    return rng.normal(0, spread_mm/1000, rings)
 
 
 def perturb(reference, directions, *, jitter_mm, dropout, seed, frame,

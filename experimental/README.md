@@ -44,6 +44,8 @@ Return selection: --returns strongest (footprint_scan.py, and multisensor_scan.p
 
 Range noise: --noise measured (same scripts and modes) uses a standard deviation of sqrt(5.3^2 + (1.3 r)^2) mm at range r in metres, fitted to real winter OS0 scans between 1.4 and 20 m, and ignores --jitter-mm. The default stays constant at --jitter-mm (10 mm).
 
+Closest to a real OS0 (options, off by default): --returns strongest --noise signal --beam-offset-mm 1.2 --merge-depth 0.9, with --mode optical (multisensor_scan.py) or --materials (footprint_scan.py). Weak returns get noisier, beams get their own small offset, and close surfaces in one beam blend into floating points. Labels and true_range stay those of the selected surface. Sources and limits: docs/slam.md.
+
 ## Other scripts (legacy or inspection)
 - framework_demo.py: rule-based architecture HTML, --full for fruiting branches.
 - statistical_framework.py: statistical tree HTML inspection; --full, --count, --preset, --bark, --preview.
@@ -107,3 +109,13 @@ Remove-Item -LiteralPath .\outputs -Recurse
 ```
 
 This permanently removes all contents of outputs, including NPZ, GIF and metadata files. Older experiment folders outside outputs must be reviewed individually before deletion. Standalone stationary NPZ/VTP exports are separate. Do not delete the experimental directory or private calibration. Never commit generated datasets or private sensor metadata.
+
+## SLAM and maps
+slam.py estimates the driven path from a real Ouster recording or from a multisensor_scan.py output folder, and writes a point-cloud map, a map image and, with --gif, an animation. Method, results and limits: docs/slam.md.
+```powershell
+python slam.py outputs/headland_180 --output outputs/headland_180_slam --gif
+python scan_viewer.py outputs/headland_180_slam
+python scan_viewer.py outputs/headland_180_slam --finished
+python scan_viewer.py outputs/<real result> outputs/headland_180_slam
+```
+scan_viewer.py plays a slam.py result as it builds up, or opens the finished map with --finished. Several results appear side by side at the same moment of their run. Colouring (M or --color): height, time (when a point was seen; clashing colours on one trunk mean drift), path (distance to the path), and for real recordings reflectivity, signal and near_ir. The ground is grey for the first three. D switches depth shading, which makes single trunks and branches stand out. To see single branches: zoom in (points grow along), N hides the rows further than 2.5 m from the path, and S steps through the points as measured, sharp (pulled together across branches; for looking, not for measuring thickness) and only points hit three or more times. Maps made before sharpening was added must be made again. O shows the removed people in pink, G hides the ground, End jumps to the finished map. H hides or shows the key list. The label above each map says REAL DATA or SIMULATED (from report.json). GPS (used automatically when a .h5 or .csv has the recording's name), second alignment round and people filter: docs/slam.md.

@@ -6,6 +6,7 @@ Read README.md, experimental/README.md and TODO.md first. ideas.md and docs/orch
 - src/treemaker/architecture/ contains growth, statistical permanent wood, fruiting wood and packaged presets.
 - src/treemaker/geometry/ contains branch meshing and supports; scene/orchard.py constructs labelled scenes and terrain.
 - src/treemaker/lidar/ contains first-hit backends, Ouster projection, label transfer, discrete trajectories, stochastic noise, footprint and provisional material response.
+- src/treemaker/slam/ runs the Ouster SDK SLAM on real and simulated recordings (experimental/slam.py). Current findings, open problems and which recordings may be opened: docs/slam.md. Update that file after each finding.
 - experimental/statistical_orchard.py and stationary_scan.py plus stochastic_scan.py, footprint_scan.py, scan_viewer.py and validate_ouster.py remain the active Python scripts; retain compatibility wrappers and inspection tools. No dedicated console entry points are planned.
 - Original package modules and legacy demos are retained for compatibility; do not delete without approval.
 - Prioritize geometry and acquisition before seasonal growth or optical physics. Explicit pruning-cut geometry/labels are not required.

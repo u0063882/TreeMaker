@@ -1,11 +1,17 @@
-"""Interactive playback of saved labelled LiDAR frames."""
+"""Interactive playback of saved labelled LiDAR frames or registered SLAM maps.
+
+A folder written by slam.py plays the map as it builds up. Give two or more
+such folders to see them side by side, for example real and simulated.
+"""
 import argparse
 from pathlib import Path
 import numpy as np
 import pyvista as pv
 from treemaker.scene.orchard import ROLES,COLORS
+from treemaker.slam.viewer import is_map_folder,run_timer,view_maps
 
 MODES=("height","semantic","reflectance","signal")
+MAP_MODES=("time","path","reflectivity","near_ir")
 FIELDS={"semantic":"organ_type","reflectance":"material_reflectance","signal":"relative_signal"}
 
 
@@ -20,14 +26,29 @@ def color_values(frame,mode):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder",type=Path,nargs="?",default=Path("footprint_output"))
+    parser.add_argument("folder",type=Path,nargs="*",default=[Path("footprint_output")],help="Scan folder, or one or more slam.py output folders")
     parser.add_argument("--fps",type=float,default=10)
-    parser.add_argument("--point-size",type=float,default=3)
-    parser.add_argument("--color",choices=MODES,default="height",help="Point coloring; signal is log10 of relative signal")
+    parser.add_argument("--finished",action="store_true",help="Open a SLAM map complete instead of playing it; Space plays from the start")
+    parser.add_argument("--speed",type=float,default=1,help="Playback speed of SLAM maps; 1 is real time")
+    parser.add_argument("--point-size",type=float,help="Default 3, or 2 for SLAM maps")
+    parser.add_argument("--color",choices=MODES+MAP_MODES,default="height",help="Point coloring; signal is log10 of (relative) signal; time, path (distance to it), reflectivity and near_ir are for SLAM maps")
     parser.add_argument("--scene",type=Path,help="Optional reference orchard mesh")
     args=parser.parse_args()
     if not np.isfinite(args.fps) or args.fps<=0:
         parser.error("fps must be positive")
+    if any(is_map_folder(x) for x in args.folder):
+        if not all(is_map_folder(x) for x in args.folder):
+            parser.error("SLAM maps can only be combined with other slam.py output folders")
+        if args.scene: parser.error("--scene is for scan folders; a SLAM map has its own coordinates")
+        if not np.isfinite(args.speed) or args.speed<=0: parser.error("speed must be positive")
+        try:
+            view_maps(args.folder,mode=args.color,fps=args.fps,speed=args.speed,point_size=args.point_size or 2,finished=args.finished)
+        except ValueError as error: parser.error(str(error))
+        return
+    if args.finished: parser.error("--finished is for slam.py results")
+    if len(args.folder)>1: parser.error("several folders can be shown for slam.py results only")
+    args.folder=args.folder[0]
+    args.point_size=args.point_size or 3
     files=sorted(args.folder.glob("frame_*.npz"))
     if not files:
         parser.error("no saved frames found")
@@ -156,24 +177,7 @@ def main():
     plot.add_key_event("Left",lambda:step(-1))
     plot.add_key_event("Right",lambda:step(1))
     display()
-    # Initialize and map the window before creating the Windows timer.
-    plot.show(interactive_update=True,auto_close=False)
-    interactor=plot.iren.interactor
-    def on_timer(obj,event):
-        if not plot._closed and not obj.GetDone():
-            tick()
-    observer=interactor.AddObserver("TimerEvent",on_timer)
-    timer=interactor.CreateRepeatingTimer(max(1,round(1000/args.fps)))
-    if not timer:
-        plot.close()
-        raise RuntimeError("VTK could not create playback timer")
-    try:
-        plot.iren.start()
-    finally:
-        state["playing"]=False
-        interactor.RemoveObserver(observer)
-        interactor.DestroyTimer(timer)
-        plot.close()
+    run_timer(plot,tick,args.fps)
 
 
 if __name__=="__main__":

@@ -11,7 +11,7 @@ The validated winter baseline is tagged v0.1.0-winter-baseline. The user confirm
 | experimental/statistical_orchard.py | Active orchard generation, export and viewer script |
 | experimental/stationary_scan.py | Active stationary OS0 script |
 | experimental/stochastic_scan.py, footprint_scan.py | Stationary stochastic and optical sequence generation |
-| experimental/scan_viewer.py | Interactive 3D frame playback |
+| experimental/scan_viewer.py | Interactive 3D playback of scan frames and registered SLAM maps |
 | experimental/validate_ouster.py | Optional SDK projection comparison |
 | experimental/statistical_framework.py | Statistical tree inspection |
 | experimental/architecture_editor.py, architecture_viewer.py, framework_demo.py | Research inspection tools |

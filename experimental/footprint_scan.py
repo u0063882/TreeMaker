@@ -8,8 +8,8 @@ import trimesh
 from scipy.spatial.transform import Rotation
 from treemaker.lidar.ouster import beam_geometry
 from treemaker.lidar.raycast import prepare_scene
-from treemaker.lidar.footprint import MIN_FRACTION, sample_hits, select_returns, strongest_returns
-from treemaker.lidar.stochastic import NOISE_MODELS, range_sigma
+from treemaker.lidar.footprint import MIN_FRACTION, merged_ranges, sample_hits, select_returns, strongest_returns
+from treemaker.lidar.stochastic import NOISE_MODELS, beam_offsets, range_sigma
 from treemaker.lidar.materials import REFLECTANCE, detect
 from treemaker.scene.orchard import ROLES
 
@@ -26,7 +26,9 @@ def main():
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--divergence",type=float,default=.35)
     p.add_argument("--jitter-mm",type=float,default=10.)
-    p.add_argument("--noise",choices=NOISE_MODELS,default="constant",help="Range noise: constant uses --jitter-mm; measured grows with range and ignores it")
+    p.add_argument("--noise",choices=NOISE_MODELS,default="constant",help="Range noise: constant uses --jitter-mm; measured grows with range, signal also with less returned light (--materials); both ignore it")
+    p.add_argument("--beam-offset-mm",type=float,default=0.,help="Spread of constant range offsets between beams; a real OS0 showed 1.2")
+    p.add_argument("--merge-depth",type=float,default=0.,help="With --returns strongest: surfaces closer together than this (m) in one beam blend into one point between them, less so the further apart; 0.9 fits real OS0 scans")
     p.add_argument("--min-fraction",type=float,help="Smallest beam share that counts as a target; default 0.1 random, 0.03 strongest")
     p.add_argument("--returns",choices=["random","strongest"],default="random",help="Target chosen within each footprint; strongest ignores --signal-threshold")
     p.add_argument("--cluster-width",type=float,default=.05)
@@ -38,6 +40,9 @@ def main():
     args=p.parse_args()
     if min(args.frames,args.fps,args.samples)<1 or args.radius<=0 or args.jitter_mm<0:
         p.error("invalid experiment settings")
+    if args.noise=="signal" and not args.materials: p.error("--noise signal requires --materials")
+    if not np.isfinite([args.beam_offset_mm,args.merge_depth]).all() or min(args.beam_offset_mm,args.merge_depth)<0: p.error("beam offset and merge depth must not be negative")
+    if args.merge_depth and args.returns!="strongest": p.error("--merge-depth requires --returns strongest")
     if args.min_fraction is None: args.min_fraction=MIN_FRACTION[args.returns]
     if args.output.exists() and any(args.output.iterdir()):
         p.error("output directory must be empty")
@@ -80,6 +85,7 @@ def main():
     hits=sample_hits(prepared,origins,dirs,divergence_deg=args.divergence,
         samples=args.samples,max_range=50.-offset,seed=args.seed,**options)
     ranges,faces=hits[:2]
+    bias=beam_offsets(rings,args.beam_offset_mm,args.seed)[ring]
     args.output.mkdir(parents=True,exist_ok=True)
     base=ref["xyz"]
     if args.focus is not None:
@@ -107,7 +113,10 @@ def main():
                 r,f,fraction=select_returns(ranges,faces,seed=args.seed,frame=i,
                     min_fraction=args.min_fraction,cluster_width=args.cluster_width)
             rng=np.random.default_rng(np.random.SeedSequence([args.seed,i,123]))
-            measured=np.round((r+offset+rng.normal(0,range_sigma(np.where(f>=0,r+offset,0),args.noise,args.jitter_mm),len(r)))*1000)/1000
+            true=np.where(f>=0,r+offset,0)
+            seen=100*strength*np.where(f>=0,r,0)**2 if args.noise=="signal" else None
+            reported=merged_ranges(ranges,faces,r,*hits[2:],depth=args.merge_depth) if args.merge_depth else r
+            measured=np.round((reported+offset+bias+rng.normal(0,range_sigma(true,args.noise,args.jitter_mm,seen),len(r)))*1000)/1000
             keep=(f>=0)&(measured>=.5)&(measured<=50.)
             xyz_sensor=optical[keep]+local[keep]*(measured[keep]-offset)[:,None]
             xyz=ref["position"]+rotation.apply(xyz_sensor)

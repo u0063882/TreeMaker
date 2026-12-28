@@ -6,6 +6,10 @@ from .raycast import cast_prepared
 # stationary winter scans of one field (docs/orchard_background.md), not measured.
 MIN_FRACTION = {"random": .1, "strongest": .03}
 
+# Surfaces closer than this in one beam blend into one point between them, less
+# so the further apart; from edges in seven stationary winter scans (docs/slam.md).
+MEASURED_MERGE_DEPTH = .9
+
 
 def sample_hits(prepared, origins, directions, *, divergence_deg=.35,
                 samples=16, max_range=50., seed=42, normals=None, reflectance=None):
@@ -118,3 +122,26 @@ def strongest_returns(ranges,faces,signals=None,*,
     valid=chosen>=0
     return (np.where(valid,ranges[rows,chosen],np.inf),
             np.where(valid,faces[rows,chosen],-1),fraction,strength)
+
+
+def merged_ranges(ranges,faces,chosen,signals=None,*,depth=MEASURED_MERGE_DEPTH):
+    """Range reported when surfaces near the chosen one blend into its return.
+
+    Signal-weighted mean of the samples, with a weight that fades linearly to
+    zero at depth metres from the chosen range: between a front and a back
+    branch this floats in empty space. Labels
+    and true range should stay those of the chosen surface.
+    """
+    if not np.isfinite(depth) or depth<0:
+        raise ValueError("invalid merge depth")
+    ranges=np.asarray(ranges,dtype=float)
+    chosen=np.asarray(chosen,dtype=float)
+    hit=(np.asarray(faces)>=0)&np.isfinite(ranges)&(ranges>0)&np.isfinite(chosen)[:,None]
+    r=np.where(hit,ranges,0.)
+    gap=np.abs(r-np.where(np.isfinite(chosen),chosen,0)[:,None])
+    share=np.maximum(1-gap/depth,0) if depth else (gap==0).astype(float)
+    if signals is None:
+        signals=np.divide(1.,r**2,out=np.zeros_like(r),where=hit)
+    weight=np.where(hit,signals*share,0.)
+    total=weight.sum(axis=1)
+    return np.divide((weight*r).sum(axis=1),total,out=chosen.copy(),where=total>0)

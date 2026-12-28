@@ -19,6 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 visualization = ["plotly>=5,<7", "matplotlib>=3.8,<4"]
 test = ["pytest>=8,<10"]
+slam = ["ouster-sdk>=2,<3", "matplotlib>=3.8,<4", "pillow", "h5py>=3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
