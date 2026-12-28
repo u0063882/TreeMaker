@@ -13,7 +13,7 @@ AGENTS.md above holds the project rules. Keep shared rules there, not here.
 ## Data
 - Field data are in the user's OneDrive under `KU Leuven\Projects\GreenSpray\Research\Data`. Treat them as read-only.
 - `experimental/private/stereo_split.json` fixes which photographs are held out. Do not edit or regenerate it. Tune with `compare_stereo.py --set tuning`; ask before using `--set held-out`.
-- `experimental/private/lidar_split.json` does the same for the winter chandelier LiDAR scans. Do not open held-out scans without asking.
+- `experimental/private/lidar_split.json` does the same for the winter snapshot LiDAR scans of all three systems. Do not open held-out scans without asking.
 - Never commit photographs, scans, sensor metadata or anything in `experimental/private/`. Check `git status` before each commit.
 - Generated orchards can be hundreds of MB. Do not open VTP, NPZ, PLY or exported HTML files as text.
 

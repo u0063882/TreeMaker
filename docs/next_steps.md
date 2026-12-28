@@ -38,3 +38,48 @@ Replace nominal speed ramps (about 5.6 m/s2 peak in the example turn) with limit
 ## 7. Leaves and fruit
 The project measures three moments per year, so foliage matters for spraying. Suggested order: leaves as single oriented quads on spurs and shoots with a target leaf area, then fruit, then growth between dates. Keep woody geometry and IDs identical between dates, so that the same tree can be followed through the season.
 - Check: leaf area per tree and canopy porosity against literature or field values.
+
+# Requested additions (28 December 2026)
+
+Not yet ranked against steps 1-7. None has been started. Use existing open-source tools where they fit; check licence and dependencies before installing any, because this repository is public.
+
+## 8. Unpruned winter trees
+The end-of-season recordings of 10 December 2024 (ZED snapshots and point clouds) show trees before pruning, with many thin young shoots standing upright.
+- First decide which images are for tuning and which stay held out. They come from a different winter than the February 2024 photographs, and new seasons were meant to be held out entirely.
+- Add pruning state as an option (pruned stays the default): more and longer one-year shoots, upright, on leaders and side wood.
+- Check: shoot count, length and angle, and wood cover by height, against the tuning images; default output unchanged.
+
+## 9. Formal branch generation rules
+The presets already hold grammar-like rules: each entry in `productions` gives parent types, spacing, angle, length and radius. What is missing is a written definition, repeated growth over years, and pruning and tying as explicit steps.
+- Candidates: [L-Py](https://github.com/openalea/lpy), an L-system framework in Python (GPL-compatible CeCILL licence according to its README), and [lpy_treesim](https://github.com/OSUrobotics/lpy_treesim), which builds on it for trellised fruit trees with derive, tie and prune steps and labelled meshes. No licence was found on the lpy_treesim page, so ask its authors before reusing code; the approach can be studied.
+- First write down the present rules as a grammar. Then make one small trial in a separate environment before choosing between L-Py and extending the present generator.
+- Check: fixed seeds stay reproducible, tree and branch IDs, parents and roles are kept, and wood cover is no worse than now. Supports steps 7, 8 and 12.
+
+## 10. Canopy swelling from winter to summer
+Snapshot scans exist for all three systems in winter, spring and summer 2024.
+- Fix the spring and summer tuning and held-out scans before opening them.
+- Measure per system and season: canopy width and height, returns by height, and how far the beam passes into and through the row. Compare averages over many trees, since scans of different dates may not show the same trees.
+- Candidate: [py4dgeo](https://github.com/ssciwr/py4dgeo) for distances between point clouds of two dates. It needs aligned clouds, so it is only useful where the same trees can be matched.
+- Use the measured growth to set leaf and shoot amounts in step 7.
+- Check: simulated winter-to-summer change against tuning scans, then the held-out scans once.
+
+## 11. SLAM on moving recordings
+One tool for real and simulated recordings. Recordings before 2026 have no GPS, later ones do (confirm for the December 2024 GPS test).
+- The installed Ouster SDK 2.0.0 already has SLAM, localization, trajectory export and a pose optimizer with absolute-position constraints, a possible route for GPS. Its SLAM builds on KISS-ICP. Write only what is missing.
+- The winter 2024 recordings use firmware 3.0.1. According to the Ouster documentation, IMU-based motion correction needs 3.2 or later, so expect the constant-velocity method.
+- Order: shortest winter chandelier recording; then a converter from simulated frames to the SDK format, so that both follow the same path; then GPS.
+- Risk: repeating rows look alike, so position along the row can slip.
+- Check: simulated runs against the known true trajectory (absolute and relative error; [evo](https://github.com/MichaelGrupp/evo), GPL, is a candidate). Real runs without GPS have no truth: use row straightness, row spacing and doubled trunks or posts.
+
+## 12. Belgian grape vineyard
+A new system next to chandelier, spindle and V-hedge, using the same mesh, label and scan steps.
+- Decide first: training method (vertical shoot positioning with Guyot pruning is a likely start, but this is an assumption), season, and whether field data are available.
+- Needed: trunk and cane shape, row and plant spacing, posts and wires. Take them from literature or measurements and record the source.
+- Check: geometry and label tests, plus a scan with the existing LiDAR pipeline. Realism stays unverified until there are real vineyard data.
+
+## 13. LiDAR reflectance returns
+Reflectance per material and signal strength are already simulated, but the values are provisional and not comparable with sensor output.
+- Read reflectivity, signal and near-infrared from the winter tuning scans, against range and angle, for ground, wood, posts and wires. Near-infrared is mostly ambient light, so treat it separately.
+- Then fit material values and the signal curve, and export the same fields as the sensor. Keep this optional and keep current defaults.
+- Related gaps: intermittent returns, too few returns beyond 20 m and extra noise on thin wood.
+- Check: distribution by material and range against tuning scans, then the held-out scans once. Without targets of known reflectance this matches the sensor output, not true material reflectance.

@@ -63,6 +63,15 @@
 - [ ] Add buds, blossoms, leaves, shoots, fruit and seasonal growth after winter baseline.
 - [ ] Junction blending/watertight union only if required; explicit cut-face labels out of scope.
 
+## Requested additions (28 December 2026)
+Details, existing tools and checks are in docs/next_steps.md, steps 8-13. Prefer existing open-source tools over new code.
+- [ ] Unpruned winter trees: learn from the December 2024 ZED images, with many thin upright young shoots.
+- [ ] Formal branch generation rules, L-system or similar, building on the existing `productions` in the presets.
+- [ ] Compare winter, spring and summer point clouds to measure canopy swelling, then use it in mesh generation.
+- [ ] SLAM on moving recordings, real and simulated, based on the Ouster SDK; start with winter.
+- [ ] Belgian grape vineyard as an extra system, as mesh and point cloud.
+- [ ] LiDAR reflectance returns that match what the real sensor reports.
+
 ## Research and dataset generation
 - [x] Optional independent tree seeds; sequential default shares trees between nearby orchard seeds.
 - [x] Batch orchards and one acquisition scenario in tree-disjoint splits (generate_dataset.py).
