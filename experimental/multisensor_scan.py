@@ -13,6 +13,8 @@ from treemaker.lidar.segment_motion import SegmentMotion
 from treemaker.lidar.terrain_motion import TerrainMotion
 from treemaker.scene.surface import extract_surface
 from treemaker.lidar.moving import acquire_frame
+from treemaker.lidar.footprint import MIN_FRACTION
+from treemaker.lidar.stochastic import NOISE_MODELS
 from treemaker.lidar.materials import REFLECTANCE
 from treemaker.lidar.navigation import imu,gnss,sample_times
 from treemaker.lidar.ouster import frame_rate
@@ -37,7 +39,10 @@ def main():
     p.add_argument("--samples",type=int,default=16)
     p.add_argument("--divergence",type=float,default=.35)
     p.add_argument("--jitter-mm",type=float,default=10.)
+    p.add_argument("--noise",choices=NOISE_MODELS,default="constant",help="Range noise: constant uses --jitter-mm; measured grows with range and ignores it")
     p.add_argument("--signal-threshold",type=float,default=.001)
+    p.add_argument("--returns",choices=["random","strongest"],default="random",help="Target chosen within each footprint; strongest ignores --signal-threshold")
+    p.add_argument("--min-fraction",type=float,help="Smallest beam share that counts as a target; default 0.1 random, 0.03 strongest")
     p.add_argument("--material-json",type=Path)
     p.add_argument("--full-azimuth",action="store_true",help="Acquire all columns, ignoring the metadata window")
     p.add_argument("--imu-hz",type=float,default=None)
@@ -66,6 +71,10 @@ def main():
     args.rotation_amplitude=mc["rotation_amplitude_deg"] if args.rotation_amplitude is None else args.rotation_amplitude
     if min(args.duration,args.imu_hz,args.gnss_hz)<=0:
         p.error("duration and rates must be positive")
+    if args.returns=="strongest" and args.mode=="ideal": p.error("--returns strongest requires --mode footprint or optical")
+    if args.noise=="measured" and args.mode=="ideal": p.error("--noise measured requires --mode footprint or optical")
+    if args.min_fraction is None: args.min_fraction=MIN_FRACTION[args.returns]
+    if not 0<=args.min_fraction<=1: p.error("minimum fraction must be between zero and one")
     if args.output.exists() and any(args.output.iterdir()):
         p.error("output must be empty; choose a new --output directory (existing data preserved)")
     scene=pv.read(args.scene).triangulate()
@@ -144,7 +153,8 @@ def main():
     for i in range(int(np.floor(args.duration*hz+1e-9))):
         out=acquire_frame(prepared,labels,motion,meta,i/hz,columns=columns,hz=hz,window=window,mode=args.mode,samples=args.samples,
             divergence_deg=args.divergence,jitter_mm=args.jitter_mm,threshold=args.signal_threshold,
-            normals=normals,reflectance=reflectance,seed=args.seed,frame=i)
+            normals=normals,reflectance=reflectance,seed=args.seed,frame=i,
+            returns=args.returns,min_fraction=args.min_fraction,noise=args.noise)
         out["frame_id"]=i
         np.savez_compressed(args.output/f"frame_{i:04d}.npz",**out)
         print(f"Frame {i}: {len(out['xyz']):,} returns",flush=True)

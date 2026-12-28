@@ -2,6 +2,10 @@
 import numpy as np
 from .raycast import cast_prepared
 
+# Smallest beam share that counts as a target. The strongest value was tuned on
+# stationary winter scans of one field (docs/orchard_background.md), not measured.
+MIN_FRACTION = {"random": .1, "strongest": .03}
+
 
 def sample_hits(prepared, origins, directions, *, divergence_deg=.35,
                 samples=16, max_range=50., seed=42, normals=None, reflectance=None):
@@ -69,3 +73,48 @@ def select_returns(ranges,faces,*,seed=42,frame=0,min_fraction=.1,
     fraction=np.sum((np.abs(delta)<=cluster_width)&(faces>=0),axis=1)/k
     valid=(f>=0)&np.isfinite(r)&(fraction>=min_fraction)
     return np.where(valid,r,np.inf),np.where(valid,f,-1),fraction
+
+
+def strongest_returns(ranges,faces,signals=None,*,
+                      min_fraction=MIN_FRACTION["strongest"],cluster_width=.05):
+    """Choose the range cluster with the largest summed signal; no randomness.
+
+    A cluster holds samples within cluster_width of one sample and must fill
+    min_fraction of the beam. Without signals, all surfaces reflect equally and
+    signal falls with range squared. Range and face come from one actual sample,
+    the one closest to the signal-weighted cluster range.
+    Returns range, face, intercepted fraction and mean relative signal.
+    """
+    if not 0<=min_fraction<=1 or cluster_width<=0:
+        raise ValueError("invalid detection settings")
+    ranges=np.asarray(ranges,dtype=float)
+    faces=np.asarray(faces)
+    if ranges.ndim!=2 or ranges.shape!=faces.shape or not ranges.shape[1]:
+        raise ValueError("invalid sample arrays")
+    hit=(faces>=0)&np.isfinite(ranges)&(ranges>0)
+    r=np.where(hit,ranges,0.)
+    if signals is None:
+        signals=np.divide(1.,r**2,out=np.zeros_like(r),where=hit)
+    signals=np.asarray(signals,dtype=float)
+    if signals.shape!=ranges.shape:
+        raise ValueError("invalid sample arrays")
+    n,k=ranges.shape
+    rows=np.arange(n)
+    chosen=np.full(n,-1)
+    strength=np.zeros(n)
+    fraction=np.zeros(n)
+    for j in range(k):
+        group=hit&(np.abs(r-r[:,j,None])<=cluster_width)
+        share=group.sum(axis=1)/k
+        weight=np.where(group,signals,0)
+        total=weight.sum(axis=1)
+        better=hit[:,j]&(share>=min_fraction)&((chosen<0)|(total/k>strength))
+        if not better.any(): continue
+        centre=np.divide((weight*r).sum(axis=1),total,out=r[:,j].copy(),where=total>0)
+        nearest=np.argmin(np.where(group,np.abs(r-centre[:,None]),np.inf),axis=1)
+        chosen[better]=nearest[better]
+        strength[better]=total[better]/k
+        fraction[better]=share[better]
+    valid=chosen>=0
+    return (np.where(valid,ranges[rows,chosen],np.inf),
+            np.where(valid,faces[rows,chosen],-1),fraction,strength)

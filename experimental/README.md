@@ -40,6 +40,10 @@ Stochastic profiles use provisional Rev7 10 mm and Rev8 4 mm Gaussian jitter def
 
 --materials adds diffuse relative signal rho * abs(cos incidence) / range squared, averaged over all sub-rays in the candidate range group. Conditional acceptance probability is S/(S+S0), with --signal-threshold default 0.001. --material-json overrides organ-name reflectance values. Defaults: mature wood 0.30, fruiting wood 0.35, shoots and bamboo 0.45, posts 0.35, wire 0.20, soil 0.25, grass 0.55. All are unmeasured placeholders. Metal specularity and calibrated Ouster reflectivity/signal counts are not modeled. Frame NPZ files include material_reflectance, relative_signal and detection_probability when enabled, alongside geometry and labels. Grass is appended to ROLES; earlier class IDs are unchanged. The viewer colors by height, semantic class, reflectance or log10 relative signal (--color, or M to cycle through the fields stored in the frames).
 
+Return selection: --returns strongest (footprint_scan.py, and multisensor_scan.py in footprint or optical mode) reports the target with the largest signal in the beam instead of a random one, and counts targets filling at least 3 % of it (--min-fraction). It ignores --signal-threshold and gives no flicker from a still sensor. The default stays random. Strongest is closer to real winter OS0 scans; see docs/orchard_background.md.
+
+Range noise: --noise measured (same scripts and modes) uses a standard deviation of sqrt(5.3^2 + (1.3 r)^2) mm at range r in metres, fitted to real winter OS0 scans between 1.4 and 20 m, and ignores --jitter-mm. The default stays constant at --jitter-mm (10 mm).
+
 ## Other scripts (legacy or inspection)
 - framework_demo.py: rule-based architecture HTML, --full for fruiting branches.
 - statistical_framework.py: statistical tree HTML inspection; --full, --count, --preset, --bark, --preview.

@@ -74,14 +74,53 @@ Comparison with experimental/compare_stereo.py, 12 synthetic views per system. C
 | System | Usable tuning / held-out photographs | Cover, tuning | Cover, held-out before | Cover, held-out now | Width, held-out now |
 |---|---|---|---|---|---|
 | Spindle | 10 / 5 | 0.12 | 0.17 | 0.15 | 0.05 |
-| Chandelier | 6 / 6 | 0.20 | 0.59 | 0.22 | 0.06 |
+| Chandelier (before height taper) | 6 / 6 | 0.20 | 0.59 | 0.22 | 0.06 |
 | V-hedge | 7 / 2 | 0.17 | 0.42 | 0.33 | 0.07 |
 
 Held-out photographs show the same rows on the same day and partly the same trees, so they detect overfitting to single images but not to this field. A different field or year is the real test. Stereo depth thickens thin branches; ground is assumed level. An earlier comparison with an assumed camera (740 px, 1.7 m high) was biased and is superseded: the measured camera is 770 px and 1.4-1.5 m high, about 2.7 m from the row line. For the V-hedge the front leaders are about 1.8-2.2 m from the camera.
 
-Remaining differences: chandelier wood cover is about 40 % too high between 2.4 and 2.7 m, and V-hedge cover is too high at 2.0-2.2 m; spindle low limbs carry less wood than in the depth maps.
+Chandelier height taper (28 December 2026): side wood now shortens towards the top (height_taper 0.3; previously 0). Tuning set only, 12 synthetic views per run; the held-out set has not been rerun for this version.
+
+| Orchard seeds | Cover, before / after | Excess 2.4-2.7 m, before / after | Width, before / after | Top height, before / after (photographs 3.26 m) |
+|---|---|---|---|---|
+| 101-104, used to choose the value | 0.21 / 0.12 | 38 % / 22 % | 0.05 / 0.10 | 3.17 / 3.06 m |
+| 201-204, new | 0.21 / 0.12 | 43 % / 23 % | 0.06 / 0.10 | 3.15 / 3.04 m |
+
+The value is tuned on six photographs, not measured on branches. It trades a poorer wood-width match, with too little wood thinner than 2.5 cm, for a better cover match. Stronger tapers (0.5, 0.7) and a lower share of long branches (15, 10, 7 % instead of 22 %) made width worse without a clear overall gain.
+
+Chandelier bamboo, read by eye on the same six photographs (n=37 pole tops, 36 offsets; poles may repeat between photographs): top 2.78 m (SD 0.12), 0.12 m above the upper wire (SD 0.03), wire at 2.66 m. Preset heights (2.80 and 2.65 m) agree. Along-row distance between pole and leader axes at 2.4 m is 4.1 cm (SD 2.6) against 1.3 cm simulated; correcting this alone raises the excess to 48 %, so it is not applied yet.
+
+Remaining differences: chandelier wood cover is about 20 % too high between 2.4 and 2.7 m, and V-hedge cover is too high at 2.0-2.2 m; spindle low limbs carry less wood than in the depth maps.
 
 Literature disagrees on scaffold number (two [4], 3-5 [6], 4-6 [7]); use --scaffolds. Reference [6] could not be re-read in full; its figures come from the earlier review and an indexed excerpt.
+
+## Comparison with real stationary LiDAR (28 December 2026)
+
+Seven tuning scans of the winter 2024 chandelier rows (OS0-128, 2048x10, about 180 degree window, 11 frames each) against three simulated positions in a flat synthetic block with the same beam geometry, 1.77 m sensor height and about 3.0 m to the facing row. Nine scans remain unopened as held-out set (experimental/private/lidar_split.json, local only). Values are percentages of all rays unless stated.
+
+| Statistic | Real mean (range) | Ideal | Footprint, random | Optical, random | Optical, strongest, 16 samples |
+|---|---|---|---|---|---|
+| Rays with a return | 60.4 (58.6-63.5) | 55.8 | 53.0 | 40.3 | 61.5 |
+| Points above 0.3 m | 25.2 (22.7-27.3) | 15.4 | 15.3 | 9.5 | 23.8 |
+| Facing row | 10.4 (7.5-12.4) | 6.0 | 5.9 | 5.5 | 10.5 |
+| Returns at 10-20 m | 6.1 (5.2-7.0) | 6.9 | 6.4 | 0.6 | 6.1 |
+| Returns at 20-60 m | 1.0 (0.9-1.1) | 1.2 | 0.6 | 0.0 | 0.5 |
+| Intermittent pixels | 2.6 (2.0-3.6) | 0 | 19.4 | 39.9 | 0 |
+
+The minimum target share of 3 % was chosen from 3, 10 and 25 % on these scans; it is tuned, not measured. Agreement depends on both trees and sensor model, so it does not validate either alone. Remaining differences: no intermittent pixels, too few returns beyond 20 m, slightly too many at 4-10 m.
+
+Range noise: --noise measured gives sigma = sqrt(5.3^2 + (1.3 r)^2) mm at range r (m), rounded from a joint fit to ground and wood below 1.2 m in the same seven scans (1.4-20 m; pixels with more than 150 mm spread excluded). Fitting on six scans and predicting the seventh gives 15 % error, against 52 % for constant noise. Frames are uncorrelated, which points to sensor noise rather than slow wind motion. Beyond 20 m the curve is extrapolated. The default stays 10 mm at all ranges.
+
+| Median frame-to-frame noise (mm) | Real mean (range) | Simulated, measured noise |
+|---|---|---|
+| Ground 1-3 m | 5.8 (5.6-5.9) | 6.4 |
+| Ground 3-6 m | 6.5 (6.3-6.9) | 7.5 |
+| Ground 6-12 m | 10.1 (8.9-12.7) | 11.3 |
+| Above 0.3 m, 1-3 m | 7.8 (6.6-9.4) | 6.3 |
+| Above 0.3 m, 3-6 m | 9.7 (9.1-10.3) | 7.3 |
+| Above 0.3 m, 6-12 m | 15.1 (14.3-16.0) | 11.7 |
+
+Wood is noisier than ground in the real scans, mainly higher in the trees; edges and thin twigs are a likely cause and are not modelled.
 
 ## Coordinate system and shape constraints
 

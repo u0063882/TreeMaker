@@ -7,6 +7,27 @@ PROFILES = {
     "ideal": {"precision_mm": (0.,0.), "jitter_mm": 0.},
 }
 
+# Range noise fitted to ground and low wood in seven stationary OS0-128 winter
+# scans, 1.4-20 m: floor in mm and growth in mm per metre. One field, one day;
+# larger ranges are extrapolated. See docs/orchard_background.md.
+MEASURED_NOISE = (5.3, 1.3)
+NOISE_MODELS = ("constant", "measured")
+
+
+def range_sigma(ranges, noise="constant", jitter_mm=10.):
+    """Standard deviation of range noise in metres.
+
+    constant gives jitter_mm at every range; measured grows with range (m).
+    """
+    if noise not in NOISE_MODELS:
+        raise ValueError("unknown noise model")
+    if noise == "constant":
+        if not np.isfinite(jitter_mm) or jitter_mm < 0:
+            raise ValueError("invalid range jitter")
+        return jitter_mm/1000
+    floor, growth = MEASURED_NOISE
+    return np.hypot(floor, growth*np.asarray(ranges, dtype=float))/1000
+
 
 def perturb(reference, directions, *, jitter_mm, dropout, seed, frame,
             quantization_mm=1., min_range=.5, max_range=50.):

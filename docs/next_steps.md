@@ -7,7 +7,7 @@ The strongest check against overfitting. Run compare_stereo.py on winter photogr
 - Check: differences close to those in docs/orchard_background.md. Much larger ones mean that presets describe one field, and variation between orchards should be widened.
 
 ## 2. Close the remaining gaps, on the tuning set only
-- Chandelier: about 40 % too much wood cover between 2.4 and 2.7 m. Candidate rule: pruning knuckles with short twigs, as in the other two systems, in place of long side wood.
+- Chandelier: height taper 0.3 reduced the excess wood cover between 2.4 and 2.7 m from about 40 % to 20-25 %, which is accepted for now. Optional: thinner side branches (base diameter 1.6-3.6 cm is assumed), then poles about 4 cm beside the leaders. See docs/orchard_background.md.
 - Spindle: more fruiting wood on low limbs.
 - V-hedge: retake a few photographs with level camera and visible ground; only two held-out ones are usable.
 - Change one rule at a time, and open the held-out set once at the end.
@@ -21,6 +21,7 @@ One hour in the field for each system, about ten trees each:
 
 ## 4. Compare with real LiDAR on aggregate statistics
 Split scans by row into tuning and held-out sets, as for photographs, and keep the application test data out. Compare returns by height, return share of wood, ground and supports, range noise on a post, and nearest-neighbour spacing.
+- Done for seven winter chandelier tuning scans; --returns strongest was added as a result (docs/orchard_background.md). --noise measured adds range-dependent noise from the same scans. Open: intermittent returns, extra noise on thin wood, spindle and V-hedge, then the held-out scans once.
 - Check: report per statistic for synthetic ideal, footprint and optical modes. This shows which sensor effects matter before modelling more of them.
 
 ## 5. First training dataset
