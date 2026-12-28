@@ -61,11 +61,12 @@ Morphology is informed by qualitative orchard imagery and user-authorized aggreg
 - [Active workflow and technical limitations](experimental/README.md)
 - [Current roadmap](TODO.md)
 - [Next steps in detail](docs/next_steps.md)
+- [SLAM: paths and maps from moving recordings, real or simulated](docs/slam.md)
 - [Agent instructions](AGENTS.md)
 - [Original design specification (historical)](ideas.md)
 - [Orchard background](docs/orchard_background.md)
 
-Run python -m pytest from the root. The user confirmed 23 tests passing on Windows after package migration and environment isolation. Analytical backend agreement, statistical generation and scene labels are covered; representative full-orchard backend agreement and physical optical calibration remain open. The user subsequently confirmed SDK projection validation and stationary stochastic, footprint, material, grass and playback workflows. The full suite (44 tests) subsequently passed on Linux; a Windows rerun is still needed. Moving acquisition supports per-column poses and timestamps, validated analytically and by strapdown integration. See [repository layout](docs/repository_layout.md).
+Run python -m pytest from the root. The full suite passes on Windows (112 tests, 28 December 2026; the SLAM tests need `ouster-sdk` and are skipped without it). Agreement of the ray backends on a full orchard and physical optical calibration remain open. Moving acquisition supports per-column poses and timestamps, validated analytically and by strapdown integration. See [repository layout](docs/repository_layout.md).
 
 ## Datasets and realism check (PowerShell)
 

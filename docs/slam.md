@@ -1,6 +1,6 @@
 # SLAM on moving recordings
 
-Status 28 December 2026: works on one simulated U-turn, winter drives in all three systems (27 February 2024) and one summer drive with GPS (16 July 2026), all with the same settings. People are filtered from the map, and GPS can place the map. There is no surveyed truth.
+Status 28 December 2026: one set of settings works on simulated drives, on winter drives in all three training systems (27 February 2024) and on one summer drive with GPS (16 July 2026). There is no surveyed truth, so accuracy on real data is unknown; only repeatability is measured. The full development notes, with rejected ideas, are in this file at commit a775909.
 
 ## Use
 From `experimental/`, for a recording (pcap/osf) or a folder written by multisensor_scan.py:
@@ -37,200 +37,84 @@ python slam.py <recording.pcap> --output outputs/slam_gps --gps <file.csv or .h5
 
 Adapted from `dynamic/` in the GreensprayAI repository. Not taken over: stationary registration, meshing, Rhino export, leaf/wood colours and GitHub publishing.
 
-## Findings
-- Start and end with the sensor standing still for a second or more. The engine assumes standstill at first: simulated drives that start at 1 m/s lose 0.15-0.3 m in the first frames.
-- Matching voxel 0.15 m, range 1-25 m. Real drive, first 25 s, rotation error against the gyroscope per second: 0.30 degrees at 0.15 m, 0.31 at 0.3 m, 0.63 at 0.1 m, 1.8 at 0.05 m.
-- Motion compensation is essential: without it that error is 2.7 degrees.
-- The SDK engine alone on the simulated U-turn (21.6 m): end error 0.02 m, largest 0.36 m, 0.038 m and 0.35 degrees per 5 m.
-- The earlier .osf result beside the real 14:26 recording gives 5.53 m from start to end; ours gives the same. There is no surveyed truth.
-- The 14:08 recording is stationary (5 s); final settings report 0.4 mm of movement.
-- With the SDK engine alone, some frames of the real drive jump up to 0.25 m sideways and back within 0.1 s, which the accelerometer rules out. Cause: the sensor sways in yaw by up to 2.3 degrees within one 50 ms sweep, and constant-velocity compensation is one sweep late (yaw error 0.81 degrees against 0.70 of real yaw motion). Smoothing the path made the result worse, as the fast rotations are real.
-- Remedy, now the default (`deskew="gyro"`, gyro.py): the gyroscope gives rotation within and between sweeps, on top of the SDK's matching parts. Sideways jitter (1-4 Hz) on the first 25 s fell from 20 to 4.5 mm; the accelerometer gives about 4 mm.
-- Ground points hold the estimate back: beam rings on smooth ground look the same wherever the sensor is. Limiting ground to 20 % of the matching points (`ground_share`) cut the largest error on the simulated U-turn from 0.30 to 0.09 m and the error per 5 m from 3.7 to 1.6 cm; 5 % gives the same.
+## Method and why
+1. **Matching with the gyroscope** (gyro.py). The sensor sways up to 2.3 degrees within one 50 ms sweep. The SDK engine alone corrects that one sweep late: jumps of 0.25 m on 14:26, and a slip of 11 degrees on the spindle drive. With the gyroscope, sideways jitter fell from 20 to 4.5 mm; the accelerometer gives about 4 mm.
+2. **Ground at most 20 % of the matching points.** Beam rings on smooth ground look the same everywhere. Largest error on the simulated U-turn: 0.30 to 0.09 m.
+3. **Second round** (refine.py). Every sweep is matched once more to scans at least 6 s earlier or later; kept only if hidden points fit better. That check chooses the result, so it is not fully independent.
+4. **People filter** (moving.py). A place is empty if most scans that could see it look straight through it; only body-sized groups are removed, from the map only.
+5. **Map** (mapping.py). 1 cm detail on standing things scanned from within 8 m, 4 cm elsewhere, with a `hits` count per point.
+6. **Sharp view** (sharpen.py). Points move towards the middle of their neighbours within 4 cm, across a branch and never along it. For looking only: twigs collapse to their centre line.
 
-## Results with the final settings
-| | SDK engine | Gyro and ground limit |
+Matching voxel 0.15 m, range 1-25 m; 0.05-0.1 m matched worse. About 0.2 s per frame. Let the sensor stand still for a second at the start and end: simulated drives that start at 1 m/s lose 0.15-0.3 m.
+
+## Results
+| Simulated U-turn, about 21 m | Cleaner sensor (`--noise measured`) | Realistic sensor (all options below) |
 |---|---|---|
-| Simulated U-turn: end / largest error | 0.02 / 0.36 m | 0.01 / 0.07 m |
-| Simulated: error per 5 m | 3.8 cm, 0.35 deg | 1.5 cm, 0.15 deg |
-| Winter 14:26: path length, top speed | 27.6 m, 2.8 m/s | 20.6 m, 0.93 m/s |
-| Winter: beam halves apart at end / at most | 5.1 / 12.4 cm | 1.2 / 7.3 cm |
-| Winter: rotation against gyroscope | 0.31 deg | 0.27 deg |
+| Largest error | 3.8 cm | 6.2 cm |
+| Error per 5 m | 1.1 cm, 0.08 deg | 1.6 cm, 0.11 deg |
+| Hidden points at another moment, median | 7.9 mm | 9.2 mm |
 
-With gyro but without the ground limit the beam halves differ less (0.9 / 3.3 cm). The limit was kept for its clear gain against simulated truth. Beam-half agreement is repeatability, not accuracy; the gyroscope is no longer an independent check, as the default method uses it. Speed: about 0.2 s per frame, twice the recording time.
+Before the second round the cleaner sensor gave 7.4 cm; the SDK engine alone 36 cm.
 
-## Unseen drive (winter 15:19:45, settings unchanged)
-39.4 s, probably hand-held: the sensor moves between about 1.2 and 1.7 m above the ground, turns up to 8.9 degrees between frames and is already moving in the first second.
-
-| | SDK engine | Gyro and ground limit |
-|---|---|---|
-| Path length, top speed | 26.6 m, 1.8 m/s | 20.6 m, 1.4 m/s |
-| Beam halves apart at end / at most | 1.9 / 3.9 cm | 1.0 / 1.6 cm |
-| Movement at 1-4 Hz, x/y/z (accelerometer 5/6/9 mm) | 18/19/24 mm | 7/6/9 mm |
-| Hidden returns, rms | 62.1 mm | 57.2 mm |
-| Rotation against gyroscope, rms | 0.62 deg | 0.58 deg |
-
-- The map shows six straight rows, parallel within 0.6 degrees and 3.4-3.55 m apart. The 14:26 map gives six rows, 3.4-3.6 m apart, also parallel within about 0.6 degrees. The SDK engine alone gives almost the same rows here; the gain is in the path and in point placement per frame.
-- Floor cells seen in the first and last third of the drive differ by 1.8 cm in height (median, 102 cells).
-- The gyroscope offset was learned during the drive (0.90, -1.24, -0.55 degrees/s) and matches the one measured at standstill in the 14:26 recording (0.87, -1.25, -0.56), so a standing start helps but is not essential.
-- The loop in this path (18-30 s) looks like drift but is real: the sensor goes about 3 m into the next alley, turns and comes back. Heading from the gyroscope alone stays within 1.6 degrees of SLAM over the whole drive; the SDK engine, without IMU, started fresh at 17 s gives the same loop within 0.14 m (ours within 0.06 m); trees mapped after 17 s lie 3 cm (median) from those mapped before.
-- Points touching the path near (1.7, 4.5) first appear in the last 1.5 s, about 27 s after the sensor passed. Probably a person walking into view; moving objects are not filtered from the map.
-
-## Winter V-hedge drive, 15:05:09 (settings unchanged, 34 s)
-
-| | SDK engine | This version |
-|---|---|---|
-| Path length | 17.2 m | 10.6 m |
-| Top speed | 4.7 m/s | 1.0 m/s |
-| 1-4 Hz movement x/y/z (accelerometer 4/4/5 mm) | 30/20/20 mm | 5/5/6 mm |
-| Hidden returns | 59.6 mm | 53.7 mm |
-| Difference from gyroscope (used by this version, so not independent) | 2.05 deg | 0.48 deg |
-
-Seven rows, 3.1-3.55 m apart, parallel within 0.7 degrees. Both versions end within 1.1 cm of each other but differ by up to 46 cm on the way. No surveyed path. Results: outputs/slam_vhedge_1505. The beam-halves check was not run.
-
-## Winter spindle drive, 12:35:00 (settings unchanged, 79 s)
-
-| | SDK engine | This version |
-|---|---|---|
-| Path length | 39.6 m | 19.6 m |
-| Top speed | 3.7 m/s | 0.6 m/s |
-| 1-4 Hz movement x/y/z (accelerometer 3/3/2 mm) | 43/31/4 mm | 4/4/3 mm |
-| Hidden returns | 59.2 mm | 52.0 mm |
-| Largest heading difference from the raw gyroscope, sampled every 5 s | 11.3 deg | 0.3 deg |
-
-- The SDK engine slips by about 11 degrees near 65-70 s, while the gyroscope shows no such turn, and stays wrong until the end (0.5 m from this version). This version uses the gyroscope, so its own agreement is not independent.
-- Trees scanned after 58 s fit those mapped in the first 25 s best without any shift (search step 6 cm). The sensor had gone up one alley and back down another. Rows are 3.5 m apart.
-- An apparent extra row in the driven alleys is about 150,000 points, 0.7-1.6 m high, that move along with the sensor at about 1.5 m: most likely the operator or a companion. Moving things need filtering before maps are used for tree measurements or row detection.
-- The saved map keeps the first point seen in each voxel. Do not use it to compare early and late scans; build the late map separately.
-
-## People filter (moving.py)
-A place is empty if most scans that could see it look straight through it; only body-sized groups of such places are removed. The ready-made DUFOMap uses the same idea but has no Windows build for Python 3.11. Tuned on 14:26 and simulation only; the others are tests, do not tune on them.
-
-| Drive | Standing points within 30 cm of the path: before / left | Above 2.2 m wrongly removed |
-|---|---|---|
-| Simulated U-turn with an added walking cylinder | 98 % of the cylinder removed (share 0.7; 97 % at the final 0.85); no tree point beyond 15 cm of it | 0 |
-| Winter 14:26 (tuning) | 75,198 / 59 | 0.34 % |
-| Spindle 12:35 | 99,168 / 337 | 1.1 % |
-| V-hedge 15:05 | 8,047 / 962 | 0.01 % |
-| Winter 15:19 | 3,003 / 1,007 | 0 |
-| Summer 16 July 2026 | 7,576 / 4,860 (may include leaves and grass) | 0 |
-
-- Nothing fixed can stand on the path and nobody is taller than 2.2 m, so both columns need no labels. On 14:26 about 1 % of the points in the rows may be wood removed by mistake.
-- It misses people who are seen only briefly or arrive at the very end, as no other scan looks through that place. The filter cleans the map only; SLAM itself still sees the people.
-
-## Summer drive with GPS, 16 July 2026 (61 s, 1024x10, leaves on)
-- SLAM and GPS agree on speed (correlation 0.99, clock shift 0.15 s) and on length: 23.6 against 23.8 m. This is the first outside check on real data.
-- After placing the map, SLAM is 0.16 m (median) and at most 0.47 m from GPS. The SDK engine gets lost near the end: up to 3.5 m from GPS.
-- Probably the GPS wanders: trees seen early and late fit along the row within 0-6 cm with SLAM alone, but are about 30 cm apart after bending the path to GPS (sigma 0.03 m). Across the row this test says little, as both sides of a leafy hedge are seen. The antenna position and fix quality are unknown; fitting an antenna offset does not explain the gap.
-- `correct` on simulation with added drift (0.15 deg and 1 cm per metre) and 3 cm GPS noise: largest error 0.16 to 0.04 m, error per 5 m 0.74 to 0.47 deg.
-- GPS height only sets the level of the map. Bending the path to it made simulation worse, because the starting tilt is only known to about 1 degree.
-
-## Are small branches sharp?
-Yes, SLAM aligns them; the first maps lost them by keeping one point per 4 cm. Maps now keep 1 cm on standing things scanned from within 8 m (`--map-detail`), 4 cm elsewhere, and a `hits` count per point.
-
-Simulated U-turn (chandelier, noise fitted to real scans), distance of a return to the true surface of its own branch, median / 95 %:
-| | Exact range, true path | Sensor noise, true path | Sensor noise, SLAM path |
+| Real drive | Length | Largest speed: SDK engine / ours | 1-4 Hz movement x/y/z: SDK / ours / accelerometer (mm) |
 |---|---|---|---|
-| All tree wood | 4 / 18 mm | 6 / 21 mm | 7 / 22 mm |
-| Spurs | 5 / 21 mm | 7 / 23 mm | 9 / 26 mm |
+| Chandelier 14:26 (tuning) | 20.6 m | 2.8 / 0.93 m/s | not listed |
+| Chandelier 15:19 (test) | 20.6 m | 1.8 / 1.4 m/s | 18,19,24 / 7,6,9 / 5,6,9 |
+| V-hedge 15:05 (test) | 10.6 m | 4.7 / 1.0 m/s | 30,20,20 / 5,5,6 / 4,4,5 |
+| Spindle 12:35 (test) | 19.6 m | 3.7 / 0.6 m/s | 43,31,4 / 4,4,3 / 3,3,2 |
 
-The rest is mostly beam width: a return counts on the beam axis, also when only its edge touches a twig.
+- Two runs on separate halves of the beams differ at most 7.3 cm on 14:26 and 1.6 cm on 15:19.
+- Rows come out parallel within 0.7 degrees, 3.1-3.6 m apart.
+- The loop in 15:19 (18-30 s) is real, not drift: the sensor goes about 3 m into the next alley and turns back.
+- Thin pieces on 14:26 seen again after more than 10 s are shifted 15 mm (median), 29 mm (90 %). Constant distance or clock errors do not explain this.
+- Summer drive with GPS: speed correlation 0.99, length 23.6 against 23.8 m, distance to GPS 0.16 m (median), 0.47 m at most. Probably the GPS wanders, as trees fit worse after bending the path to it. Antenna position and fix quality are unknown. GPS height only sets the level of the map.
 
-| Map near the path | Share of true wood with a point within 15 mm | Points more than 15 mm off |
-|---|---|---|
-| 4 cm (before) | 36 % | 48 % |
-| 1 cm (now) | 87 % | 26 % |
-| 1 cm, 3 or more hits (S twice in the viewer) | 53 % | 4 % |
+People filter: standing points within 30 cm of the path fell from 75,198 to 59 (14:26), 99,168 to 337 (spindle), 8,047 to 962 (V-hedge) and 3,003 to 1,007 (15:19). Points above 2.2 m wrongly removed: 0-1.1 %. It misses people seen only briefly or at the very end.
 
-Thin straight pieces found within 0.5 s and seen again more than 10 s later are shifted by 8 mm (median) in simulation with SLAM, 9 mm with the true path, and 15 mm on the real 14:26 drive (90 %: 30 mm; 50 pieces). This only counts pieces that reappear within 6 cm, and includes seeing the other side of a branch. So branches a few centimetres apart can be told apart; twigs look thicker than they are.
+## Can single branches be told apart?
+Yes, when they are a few centimetres apart; twigs look thicker than they are, mostly through beam width.
 
-## Second round over the whole drive (refine.py)
-SLAM fits a sweep only to what came before. Afterwards every sweep is matched once more, without people, to scans at least 6 s earlier or later. Neighbouring sweeps share one slow correction. The result is kept only if points hidden from both rounds fit better between moments more than 10 s apart, so that check chose the result and is not fully independent.
+| Simulated U-turn, near the path, cleaner sensor | Measured | Sharp | 3+ hits |
+|---|---|---|---|
+| Points more than 15 mm off the true wood | 22 % | 7 % | 4 % |
+| True wood with a point within 15 mm | 99.5 % | 89 % | 53 % |
 
-| | First round | With second round |
-|---|---|---|
-| Simulated U-turn, largest error | 7.4 cm | 3.8 cm |
-| Simulated, error per 5 m | 1.5 cm, 0.15 deg | 1.1 cm, 0.08 deg |
-| Simulated, tilt or turn at the end | 0.34 deg | 0.13 deg |
-| Real 14:26, thin pieces seen again: median / 90 % | 16.9 / 30.9 mm | 15.1 / 28.7 mm |
-| Real 14:26, hidden points at another moment: median | 9.3 mm | 9.0 mm |
-| July drive with GPS, hidden points: median | 19.2 mm | 18.9 mm |
+3+ hits was measured before the second round. On the real 14:26 drive the sharp view gains less: two halves of the scans agree within 3.8 mm (median, was 6.3), but 7.8 % of the points are more than 15 mm apart (was 6.2 %). The user finds that 3+ hits often looks more real there (28 December 2026). Dropping weak edge hits (Demol et al. 2022, Silva Fennica 10550) removes stray points without moving any, so it may suit diameters better; not built in.
 
-- Largest correction 1.0-1.4 cm. Distance to GPS in July stays 0.16 m. Extra time on 14:26: under half a minute.
-- Settings were tried on the simulated U-turn and 14:26 only. More rounds or other smoothing changed little.
-- What is left on 14:26 is not a constant distance error (-4 mm) or clock error (-2 ms): removing both does not reduce the shift. Before the second round, pieces seen from the same side again after more than 10 s shifted 15 mm, from the other side 21 mm (simulation 11 and 10.5 mm). Wind, sensor sway and range errors are possible causes, none shown.
+## Sensor effects in the simulation
+Options of multisensor_scan.py and footprint_scan.py, all off by default:
+- `--noise signal`: standard deviation sqrt(3.75^2 + 5.47^2 r^2 / reflectivity) mm, r in m, reflectivity in percent. Fitted to the seven chandelier tuning snapshots; typical error 10 % on a scan left out of the fit, against 40 % for noise from range only. Needs `--mode optical` or `--materials`, whose reflectances are provisional.
+- `--beam-offset-mm 1.2`: constant offset per beam; the two halves of 14:26 agree (correlation 0.89). One sensor.
+- `--merge-depth 0.9`: surfaces close together in one beam blend into one point between them, fading to zero at this depth. Floating points at gaps of 0.12-0.8 m in the tuning snapshots: 32-40 %; simulated 35-47 %, and 9-14 % without the option.
 
-## Sharper branches (sharpen.py, key S)
-map.vtp keeps the measured points and gets an extra `sharp_shift` per standing point. Points move towards the middle of their neighbours within 4 cm, across a branch and never along it, two rounds (anisotropic mean shift, expected spread 12 mm). It is for seeing branches, not for measuring thickness: twigs collapse to their centre line.
+Stationary noise in 12 classes of range and reflectivity differs from the tuning snapshots by 16 % on average (was 26 %); weak returns at 3-6 m are still 39 % too quiet.
 
-| Simulated U-turn, standing points near the path | Measured | Sharp |
-|---|---|---|
-| Distance to true wood, median | 8.4 mm | 5.1 mm |
-| Points more than 15 mm off | 22 % | 7 % |
-| True wood with a point within 15 mm | 99.5 % | 89 % |
-
-| Two halves of the scans (blocks of 2 s), sharpened separately | Simulated | Real 14:26 |
-|---|---|---|
-| Distance between halves, median | 5.9 to 2.9 mm | 6.3 to 3.8 mm |
-| More than 15 mm apart | 2.9 to 1.7 % | 6.2 to 7.8 % |
-| Firm wood (4+ hits) of the other half within 15 mm | 100 to 86 % | 100 to 91 % |
-| Surroundings of a point that look like a line | 2 to 46 % | 0.1 to 16 % |
-
-- The real drive gains less: branches there are blurred more to begin with (14.7 against 10.7 mm in the thinnest direction), partly by the shift between moments.
-- Pulling harder (5 cm) looks thinner still, but gets further from the true wood and loses more of it.
-- Tried and not used: dropping weak edge hits (below 0.4-0.8 of the brightest return within 5 cm in the same scans, after Demol et al. 2022, Silva Fennica 10550). Alone it cuts stray points in simulation from 26 to 17-19 % for 1-5 % less cover; on top of pulling it does not help. It may still be the better choice for measuring diameters, as it moves nothing. Keeping only the best visit per 20 cm loses too much wood.
-- The settings were chosen on the simulated U-turn and 14:26 only. The simulated signal strength is a provisional model.
-
-## What real branches show and the simulation does not
-User observation, 28 December 2026: on real maps the 3+ hits view often looks more real than the sharp view, which looks far better on simulation. So the sharpening results on simulation above are optimistic. Compared on 14:26 and the simulated U-turn, standing points at 1-5 m:
-
-| | Real | Simulated |
-|---|---|---|
-| Depth jitter against other sweeps within 1 s | 9.3 mm | 6.4 mm |
-| Same, weak returns (reflectivity 1) / bright (22) | 15.0 / 7.6 mm | 7.3 / 5.9 mm |
-| Path wobble per sweep, by 30 degree direction | 3.3 mm | 0.9 mm |
-| Fixed offset per laser beam | 1.3 mm | 0 |
-| Points floating between a front and a back branch, one sweep | 2.0 % | 0.4 % |
-| Reflectivity 5 / 50 / 95 % | 1 / 13 / 33 | 2 / 13 / 28 |
-
-The simulated noise depends on range only. Adding the effects to the simulated points (approximate, before thinning and sharpening):
-| | Thinnest direction | Line-shaped when sharpened |
-|---|---|---|
-| Simulation | 10.7 mm | 46 % |
-| + noisier weak returns | 11.8 mm | 46 % |
-| + path wobble and beam offsets | 12.1 mm | 45 % |
-| + slow 1 cm shift between visits | 12.7 mm | 33 % |
-| + floating points (rough stand-in) | 12.8 mm | 32 % |
-| Real 14:26 | 14.6 mm | 12 % |
-
-About half of the gap is explained, mostly by the slow shift for sharpening. The rest is unknown: wind, denser or rougher twigs in the real trees and more scans per place in the real drive were not separated. One drive only.
-
-## Sensor effects added as options (28 December 2026)
-For multisensor_scan.py and footprint_scan.py; all off by default:
-- `--noise signal`: standard deviation sqrt(3.75^2 + 5.47^2 r^2 / reflectivity) mm, r in m, reflectivity in percent. Fitted to frame-to-frame noise in the seven chandelier tuning snapshots; typical error 10 % on a scan left out of the fit, against 40 % for noise that depends on range only. Needs `--mode optical` (or `--materials`), whose reflectances are provisional.
-- `--beam-offset-mm 1.2`: constant offset per beam. Offsets in the first and second half of 14:26 agree (correlation 0.89). One sensor.
-- `--merge-depth 0.9`: surfaces close together in one beam blend into one point between them, fading linearly to zero at this depth. Read from edges in the tuning snapshots: 39-40 % floating points at gaps of 0.12-0.4 m, 32 % at 0.6-0.8 m, 19 % at 0.8-1.2 m. Simulated: 35-40, 47 and 10 % (9-14 % without the option at 0.12-0.8 m). A hard limit of 0.7 m fitted worse.
-
-Stationary noise against the tuning snapshots in 12 classes of range and reflectivity: average difference 26 % before, 16 % now; largest 71 % before, 39 % now (weak returns at 3-6 m, still too quiet).
-
-Same simulated U-turn and rays, SLAM path of the earlier run, added one at a time; wood only in simulation:
+Same simulated drive, effects added one at a time:
 | | Jitter, all / bright returns | Floating | Blur, thinnest direction | Line-shaped when sharpened |
 |---|---|---|---|---|
-| Range-only noise (before) | 6.5 / 6.0 mm | 0.4 % | 10.7 mm | 48 % |
+| Range-only noise | 6.5 / 6.0 mm | 0.4 % | 10.7 mm | 48 % |
 | + signal noise | 6.1 / 4.9 mm | 0.5 % | 11.3 mm | 48 % |
 | + beam offsets | 6.2 / 4.9 mm | 0.6 % | 11.3 mm | 48 % |
 | + merging | 6.9 / 5.1 mm | 2.5 % | 13.0 mm | 28 % |
 | Real 14:26 | 9.2 / 7.7 mm | 2.5 % | 14.6 mm | 12 % |
 
-Merging matters most, beam offsets hardly. Bright returns jitter 7.7 mm on the real drive but only about 5 mm when the sensor stands still, so what is left there comes from driving (path wobble, timing) or moving branches, not from range noise.
+Merging matters most, beam offsets hardly. Bright returns jitter about 5 mm with a still sensor and 7.7 mm on the drive, so the rest probably comes from driving (path wobble, timing) or moving branches. Denser or rougher real twigs were not separated.
 
-SLAM on the new drive (second round included): largest error 6.2 cm (was 3.8), 1.6 cm and 0.11 degrees per 5 m (was 1.1 cm and 0.08). Earlier simulated accuracies in this file use the cleaner noise and are therefore optimistic.
+The simulated drive (from `experimental/`, any recent chandelier scene; output folder must be empty):
+```powershell
+python multisensor_scan.py --scene outputs/chandelier.vtp --trajectory uturn_example.yaml --terrain-following --mode optical --returns strongest --samples 16 --noise signal --beam-offset-mm 1.2 --merge-depth 0.9 --output outputs/sim_uturn_newnoise
+```
+
+## Open
+- True accuracy: a few surveyed targets in the orchard.
+- The remaining sim-to-real gap: jitter while driving, wind, twig density.
+- Viewer: point size follows the zoom but not a physical size, so trees look fatter from far away. Draw points with a fixed size in metres.
+- Loop closure on long drives; people who are seen only briefly; GPS with fix quality and antenna position.
 
 ## Data used
-
-- Winter V-hedge 15:05:09: opened once as a test of another system; do not tune on it.
-- Winter spindle 12:38:43: opened once; a standing recording of 7 s (gyroscope and accelerometer show no movement). SLAM stays within 4 mm between both versions and returns to its start, but this says nothing about moving. 
-- Winter spindle 12:35:00: opened once as a test; do not tune on it.
-- Summer 16 July 2026 with GPS (local folder 20260721, given by the user as GPS example): SLAM settings were not tuned on it; the clock search and the GPS default were chosen with it.
-
-The winter chandelier SLAM recordings of 14:08 and 14:26 were opened for tuning, and 15:19:45 once as a test; do not tune on it. 15:19:08, the other V-hedge drives and spindle 12:08:59 are unopened; ask the user before using them.
+| Recording | Status |
+|---|---|
+| Winter chandelier 14:08 (standing, 5 s) and 14:26 | Tuning |
+| Winter chandelier 15:19:45, V-hedge 15:05:09, spindle 12:35:00 and 12:38:43 (standing, 7 s) | Opened once as a test; do not tune on them |
+| Summer 16 July 2026 with GPS | Example from the user; only the clock search and GPS default were chosen with it |
+| Winter chandelier 15:19:08, other V-hedge drives, spindle 12:08:59, all spring, summer 2024 and 2025 drives | Unopened; ask the user first |

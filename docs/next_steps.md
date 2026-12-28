@@ -67,7 +67,7 @@ Snapshot scans exist for all three systems in winter, spring and summer 2024.
 First version done: `experimental/slam.py` for real and simulated recordings. Method, results and data used are in docs/slam.md.
 - Works with unchanged settings on winter chandelier, spindle and V-hedge and on one summer drive with GPS. People are filtered out of the map.
 - Simulated branches were too clean. Signal noise, beam offsets and merging of close surfaces are now options and close over half of the blur gap (docs/slam.md). Left: extra jitter while driving (more sensor sway in vehicle.yaml, wind), then twig density.
-- A second round over the whole drive halves the largest error in simulation; on the real 14:26 drive the gain is about 2 mm. Next check: a few surveyed targets in the orchard, as real accuracy is still unknown.
+- A second round over the whole drive halves the largest error in simulation; on the real 14:26 drive the gain is about 2 mm. A more realistic simulated sensor gives a largest error of 6 cm. Next check: a few surveyed targets in the orchard, as real accuracy is still unknown.
 - GPS can place the map or correct slow drift. On the summer drive the GPS seems to wander by tens of centimetres, so correction needs a better GPS log (fix quality, antenna position) and a longer drive to be of use.
 - Long drives: loop closure with the same pose optimizer. Repeating rows look alike, so check for slips along the row.
 

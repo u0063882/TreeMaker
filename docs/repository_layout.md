@@ -8,6 +8,10 @@ The validated winter baseline is tagged v0.1.0-winter-baseline. The user confirm
 | src/treemaker/geometry/ | Continuous branch meshes and supports |
 | src/treemaker/scene/ | Statistical orchard, terrain and semantic labels |
 | src/treemaker/lidar/ | Raycasting, Ouster projection, stochastic noise, footprint, materials, label transfer and discrete trajectories |
+| src/treemaker/slam/ | SLAM, second round, people filter, GPS, maps, sharpening and map viewer (docs/slam.md) |
+| experimental/slam.py | Active SLAM script for real and simulated recordings |
+| experimental/multisensor_scan.py | Active moving LiDAR, IMU and GNSS simulation |
+| experimental/turn_example.yaml, uturn_example.yaml | Example drives; the second is the SLAM benchmark |
 | experimental/statistical_orchard.py | Active orchard generation, export and viewer script |
 | experimental/stationary_scan.py | Active stationary OS0 script |
 | experimental/stochastic_scan.py, footprint_scan.py | Stationary stochastic and optical sequence generation |
