@@ -3,10 +3,10 @@ from pathlib import Path
 import numpy as np
 import pyvista as pv
 from .surface import extract_surface
-import yaml
 from ..architecture.statistical import build, STATS
 from ..geometry.meshing import mesh_branches
-from ..geometry.supports import tree_supports, row_supports, rod
+from ..geometry.supports import tree_supports, row_supports, post_profiles, rod
+from ..architecture.systems import load_preset
 
 ROLES=["trunk","leader","scaffold","basal_stub","fruiting_branch","secondary","spur","shoot","bamboo","post","wire","ground","grass"]
 COLORS=np.array([[105,76,51],[128,94,63],[139,103,67],[128,94,63],[146,100,62],[155,111,70],[160,119,76],[175,142,93],[180,161,107],[115,115,105],[150,155,160],[120,105,82],[91,135,65]],dtype=np.uint8)
@@ -22,10 +22,21 @@ def poly(mesh,origin,tree_id,branch_ids,roles,support_id=-1):
     out.cell_data["rgb"]=COLORS[out.cell_data["organ_type"]]
     return out
 
+def tree_seed(seed,index,independent=False):
+    """Seed for one tree.
+
+    Sequential seeding (seed+index) reproduces existing orchards, but orchards
+    with nearby seeds then share trees. Use independent seeding for dataset splits.
+    """
+    if not independent: return seed+index
+    return int(np.random.SeedSequence([seed,996,index]).generate_state(1,np.uint64)[0])
+
 def build_scene(args):
-    cfg=yaml.safe_load((Path(__file__).resolve().parents[1]/"architecture"/"presets"/f"{args.preset}.yaml").read_text())
+    options={k:getattr(args,k,None) for k in ("v_opening","scaffolds","leader_height")}
+    cfg=load_preset(args.preset,**options)
     support_cfg=cfg.get("supports",{})
     parts=[]; records=[]; sid=0
+    support_rng=np.random.default_rng(np.random.SeedSequence([args.seed,998]))
     layout_rng=np.random.default_rng(np.random.SeedSequence([args.seed,994]))
     row_offsets=layout_rng.uniform(-args.row_jitter,args.row_jitter,args.rows)
     # Bounded, reproducible multi-scale terrain; interpolate the actual mesh surface.
@@ -69,14 +80,14 @@ def build_scene(args):
         origin[0]+=layout_rng.uniform(-args.plant_jitter_x,args.plant_jitter_x)
         origin[1]+=row_offsets[row]+layout_rng.uniform(-args.plant_jitter_y,args.plant_jitter_y)
         origin[2]=elevation(*origin[:2])
-        seed=args.seed+i
-        branches,record=build(args.preset,seed,not args.framework_only,args.height_variation,args.bend_probability)
+        seed=tree_seed(args.seed,i,getattr(args,"independent_tree_seeds",False))
+        branches,record=build(args.preset,seed,not args.framework_only,args.height_variation,args.bend_probability,**options)
         mesh,labels=mesh_branches(branches,sides=6 if args.preview else 12,bark=args.bark and not args.preview,seed=seed)
         roles=np.array([ROLES.index(b["role"]) for b in branches])[labels]
         parts.append(poly(mesh,origin,i,labels,roles))
         records.append(dict(tree_id=i,row=row,column=col,origin=origin.tolist(),nominal_origin=nominal.tolist(),seed=seed,**record))
         if not args.no_supports:
-            for m,role in tree_supports(support_cfg,origin): support(m,role,np.zeros(3))
+            for m,role in tree_supports(support_cfg,origin,support_rng,[b for b in branches if b["role"]=="leader"]): support(m,role,np.zeros(3))
         print(f"Tree {i+1}/{args.rows*args.count}",flush=True)
     if not args.no_supports:
         half=(args.count-1)*args.tree_spacing/2
@@ -85,6 +96,7 @@ def build_scene(args):
                 shift=np.array([half,0,0.])
                 if role=='post':
                     center=m.vertices.mean(axis=0)+shift
+                    if "posts" in support_cfg.get("trellis",{}): center[1]=row*args.row_spacing+row_offsets[row]
                     shift[2]=elevation(*center[:2])
                 support(m,role,shift)
             # Intermediate posts in gaps after groups of four trees.
@@ -92,10 +104,10 @@ def build_scene(args):
             trellis=support_cfg.get("trellis",{})
             for station in range(args.post_every,args.count,args.post_every):
                 px=(station-.5)*args.tree_spacing
-                for offset in trellis.get("post_offsets",[0]):
-                    py=row*args.row_spacing+row_offsets[row]+offset
-                    z=elevation(px,py)
-                    m=rod([px,py,z],[px,py,z+trellis.get("post_height",3.3)],trellis.get("post_radius",.045))
+                for (y0,z0),(y1,z1) in post_profiles(trellis):
+                    row_y=row*args.row_spacing+row_offsets[row]
+                    z=elevation(px,row_y if "posts" in trellis else row_y+y0)
+                    m=rod([px,row_y+y0,z+z0],[px,row_y+y1,z+z1],trellis.get("post_radius",.045))
                     support(m,"post",np.zeros(3))
     if not args.no_ground:
         ids=np.arange(X.size).reshape(X.shape)

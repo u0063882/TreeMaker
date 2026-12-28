@@ -14,7 +14,8 @@ from treemaker.lidar.terrain_motion import TerrainMotion
 from treemaker.scene.surface import extract_surface
 from treemaker.lidar.moving import acquire_frame
 from treemaker.lidar.materials import REFLECTANCE
-from treemaker.lidar.navigation import imu,gnss
+from treemaker.lidar.navigation import imu,gnss,sample_times
+from treemaker.lidar.ouster import frame_rate
 from treemaker.lidar.raycast import prepare_scene
 from treemaker.scene.orchard import ROLES
 
@@ -99,7 +100,7 @@ def main():
         hit,_=terrain.ray_trace([*xy,scene.bounds[5]+10],[*xy,scene.bounds[4]-10],first_point=True)
         if np.asarray(hit).size!=3:
             p.error("start outside terrain")
-        start=[*xy,float(np.asarray(hit).reshape(3)[2])+2.]
+        start=[*xy,float(np.asarray(hit).reshape(3)[2])+float(lidar_offset[2])]
     heading=Rotation.from_euler("z",args.vehicle_yaw,degrees=True)
     vehicle=Motion(np.asarray(start)-heading.apply(lidar_offset),heading.apply([args.speed,0,0]),
         [0,0,args.vehicle_yaw],args.translation_amplitude,args.rotation_amplitude,
@@ -122,13 +123,16 @@ def main():
     meta=json.loads(args.calibration.read_text())
     fmt=meta["lidar_data_format"]
     columns=int(fmt["columns_per_frame"])
-    hz=float(fmt.get("fps",10))
+    hz=frame_rate(meta)
     window=None if args.full_azimuth else fmt.get("column_window")
     mesh=trimesh.Trimesh(vertices=scene.points,faces=scene.faces.reshape(-1,4)[:,1:],process=False)
     normals=reflectance=None
     materials=dict(REFLECTANCE)
     if args.material_json:
-        materials.update(json.loads(args.material_json.read_text()))
+        overrides=json.loads(args.material_json.read_text())
+        if set(overrides)-set(materials):
+            p.error("unknown material name: "+", ".join(sorted(set(overrides)-set(materials))))
+        materials.update(overrides)
     if args.mode=="optical":
         values=np.array([materials[k] for k in ROLES],dtype=float)
         if not np.isfinite(values).all() or np.any((values<0)|(values>1)):
@@ -145,7 +149,7 @@ def main():
         np.savez_compressed(args.output/f"frame_{i:04d}.npz",**out)
         print(f"Frame {i}: {len(out['xyz']):,} returns",flush=True)
     def times(rate):
-        return np.arange(int(np.ceil(args.duration*rate)))/rate
+        return sample_times(args.duration,rate)
     np.savez_compressed(args.output/"imu.npz",**imu(motion,times(args.imu_hz),offset=ic["offset"],euler_deg=ic["euler_deg"],seed=args.seed))
     if args.gnss_mode!="disabled":
         np.savez_compressed(args.output/"gnss.npz",**gnss(vehicle,times(args.gnss_hz),

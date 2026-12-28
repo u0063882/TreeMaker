@@ -48,6 +48,41 @@ The following are engineering priors, NOT measured Belgian population distributi
 
 Envelope widths are soft constraints, not planting distances. Adjacent trees may overlap along rows. For V geometry, derive plane slope from fork height and target opening (or vice versa); do not independently sample incompatible dimensions. Chandelier outer leader spacing can initially be 0.35–0.55 m from central leader. No field-calibrated probability distributions are available yet.
 
+## Implemented spindle and V-hedge presets (December 2026)
+
+Evidence: literature, aggregate manual circumferences (pcfruit, winter), and winter 2024 ZED X photographs with depth maps. Presets hold general rules; no individual tree is copied. Photographs are divided into a tuning and a held-out set.
+
+| Feature | V-hedge | Spindle | Evidence |
+|---|---|---|---|
+| Planting | 3.2 x 1.0 m | 3.5 x 1.5 m | project slide |
+| Permanent wood | 4 leaders, two per side | 1 leader, 3-4 low scaffolds | [1,4,6,7], photographs |
+| Leader / scaffold origin | 0.63-0.75 m | 0.50-0.80 m | [1,6], photographs |
+| Tree height, simulated mean | leaders 2.3 m, young wood to about 2.7 m | about 3.2 m | photographs: median top 2.8 m and 3.3 m; [6]: 2.75 m and 3.40 m |
+| Opening at leader tops | 1.15 m | - | depth maps; [8] gives 1.4 m |
+| Posts | V frame with crossbeam every 6 trees, diameter 7.5 cm | one stake per tree, diameter 7.2 cm, about 2.1 m | measured diameters; form from photographs |
+| Bamboo | diameter 2.9 cm, from soil to leader top | none | measured diameter; form from photographs |
+| Wires | two per side, 0.88 and 2.20 m | none | photographs |
+
+V-hedge leader diameters at 10 cm from the stem and at 1.6 m height are sampled jointly (r=0.89, n=7 trees). Some trunk circumferences include loose netting, so trunk diameter may be biased upwards. Chandelier bamboo (3.0 cm) and post (8.7 cm) diameters also follow the measurements; see below for further chandelier changes.
+
+Photographs further motivate long, nearly horizontal spindle scaffolds, a crooked leader above the stake, pruning knuckles with tufts of short twigs, and upright forked wood at the leader tops. Assumptions remain for V leader spacing along the row (0.5 m, half the tree spacing), all branch lengths, angles and densities, knuckle size, and crossbeam height. One field and one winter are represented.
+
+The chandelier preset was also revised: leaders end near 2.9 m instead of 3.2 m, the fork is at 0.68 m, and bamboo poles are tied to the leaders and end at 2.8 m. The earlier version is available from Git (tag v0.1.0-winter-baseline).
+
+Comparison with experimental/compare_stereo.py, 12 synthetic views per system. Cover is the summed absolute difference of wood cover by height (1.9-3.6 m) relative to the photographs; width is the difference in apparent wood width classes.
+
+| System | Usable tuning / held-out photographs | Cover, tuning | Cover, held-out before | Cover, held-out now | Width, held-out now |
+|---|---|---|---|---|---|
+| Spindle | 10 / 5 | 0.12 | 0.17 | 0.15 | 0.05 |
+| Chandelier | 6 / 6 | 0.20 | 0.59 | 0.22 | 0.06 |
+| V-hedge | 7 / 2 | 0.17 | 0.42 | 0.33 | 0.07 |
+
+Held-out photographs show the same rows on the same day and partly the same trees, so they detect overfitting to single images but not to this field. A different field or year is the real test. Stereo depth thickens thin branches; ground is assumed level. An earlier comparison with an assumed camera (740 px, 1.7 m high) was biased and is superseded: the measured camera is 770 px and 1.4-1.5 m high, about 2.7 m from the row line. For the V-hedge the front leaders are about 1.8-2.2 m from the camera.
+
+Remaining differences: chandelier wood cover is about 40 % too high between 2.4 and 2.7 m, and V-hedge cover is too high at 2.0-2.2 m; spindle low limbs carry less wood than in the depth maps.
+
+Literature disagrees on scaffold number (two [4], 3-5 [6], 4-6 [7]); use --scaffolds. Reference [6] could not be re-read in full; its figures come from the earlier review and an indexed excerpt.
+
 ## Coordinate system and shape constraints
 
 X along row; Y across row; Z vertical. Origin at trunk base. SI units.

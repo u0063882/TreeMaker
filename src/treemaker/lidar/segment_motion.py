@@ -46,13 +46,12 @@ class SegmentMotion(Motion):
         t=np.linspace(0,end,max(3,int(np.ceil(end/.01))+1))
         p,yaw=self._raw_pose(t)
         values=np.column_stack([p,yaw])
-        values=gaussian_filter1d(values,.12/(t[1]-t[0]),axis=0,mode="nearest")
-        for at in (0,-1):
-            distance=t if at==0 else end-t
-            w=np.clip(1-distance/min(.6,end/2),0,1)
-            w=w*w*(3-2*w)
-            target=np.r_[p[at],yaw[at]]
-            values+=w[:,None]*(target-values[at])
+        smooth=gaussian_filter1d(values,.12/(t[1]-t[0]),axis=0,mode="nearest")
+        # Fade smoothing out at both ends. The raw profile starts and stops at
+        # rest, so endpoints stay exact without a spurious acceleration spike.
+        w=np.clip(1-np.minimum(t,end-t)/min(.6,end/2),0,1)
+        w=(w*w*(3-2*w))[:,None]
+        values=w*values+(1-w)*smooth
         self.profile=CubicSpline(t,values,axis=0,bc_type=((1,np.zeros(4)),(1,np.zeros(4))))
 
     @staticmethod
@@ -96,8 +95,7 @@ class SegmentMotion(Motion):
 
     def acceleration(self,t):
         t=np.atleast_1d(np.asarray(t,dtype=float))
-        h=1e-4
-        p,_=self.nominal_pose(t)
-        a,_=self.nominal_pose(t-h)
-        b,_=self.nominal_pose(t+h)
-        return (a-2*p+b)/h**2+super().acceleration(t)
+        # Analytic spline derivative; the vehicle is at rest outside the profile.
+        inside=(t>=0)&(t<=self.duration)
+        nominal=self.profile(np.clip(t,0,self.duration),2)[:,:3]*inside[:,None]
+        return nominal+super().acceleration(t)

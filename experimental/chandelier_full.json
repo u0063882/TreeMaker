@@ -1,0 +1,157 @@
+{
+  "preset": "chandelier",
+  "units": "m",
+  "full": true,
+  "bark": true,
+  "supports": true,
+  "height_variation": 0.025,
+  "bend_probability": 0.12,
+  "samples": [
+    {
+      "seed": 42,
+      "trunk_30cm": 0.14277439211935983,
+      "axes": [
+        {
+          "central": true,
+          "near_10cm": null,
+          "diameter_1_6m": 0.05070968902201321
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07146348064064362,
+          "diameter_1_6m": 0.039544936423131824
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07702786848448465,
+          "diameter_1_6m": 0.04281435595028819
+        }
+      ],
+      "bends": [
+        {
+          "branch": 1,
+          "amplitude": 0.22289733664610245,
+          "center": 0.699077591459696,
+          "width": 0.28881484817647746
+        }
+      ]
+    },
+    {
+      "seed": 43,
+      "trunk_30cm": 0.1426381728876623,
+      "axes": [
+        {
+          "central": true,
+          "near_10cm": null,
+          "diameter_1_6m": 0.047379594112834704
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07443390918797173,
+          "diameter_1_6m": 0.04065490059531423
+        },
+        {
+          "central": false,
+          "near_10cm": 0.06932809063182468,
+          "diameter_1_6m": 0.041199647054638876
+        }
+      ],
+      "bends": [
+        {
+          "branch": 1,
+          "amplitude": 0.17086812491287012,
+          "center": 0.5972509101518481,
+          "width": 0.21420446730807613
+        }
+      ]
+    },
+    {
+      "seed": 44,
+      "trunk_30cm": 0.14327121410731566,
+      "axes": [
+        {
+          "central": true,
+          "near_10cm": null,
+          "diameter_1_6m": 0.05245392202677815
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07529117897005908,
+          "diameter_1_6m": 0.0424161981838563
+        },
+        {
+          "central": false,
+          "near_10cm": 0.06658521048803738,
+          "diameter_1_6m": 0.04561210611024187
+        }
+      ],
+      "bends": []
+    },
+    {
+      "seed": 45,
+      "trunk_30cm": 0.1442115977528693,
+      "axes": [
+        {
+          "central": true,
+          "near_10cm": null,
+          "diameter_1_6m": 0.05285724319253545
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07018771605894746,
+          "diameter_1_6m": 0.039178669675631966
+        },
+        {
+          "central": false,
+          "near_10cm": 0.0822086486801116,
+          "diameter_1_6m": 0.03502064509451651
+        }
+      ],
+      "bends": []
+    },
+    {
+      "seed": 46,
+      "trunk_30cm": 0.14194306021166064,
+      "axes": [
+        {
+          "central": true,
+          "near_10cm": null,
+          "diameter_1_6m": 0.054847602658451323
+        },
+        {
+          "central": false,
+          "near_10cm": 0.06234119040461539,
+          "diameter_1_6m": 0.040941989280504854
+        },
+        {
+          "central": false,
+          "near_10cm": 0.08465738339171977,
+          "diameter_1_6m": 0.04299411618224869
+        }
+      ],
+      "bends": []
+    },
+    {
+      "seed": 47,
+      "trunk_30cm": 0.1442432414649789,
+      "axes": [
+        {
+          "central": true,
+          "near_10cm": null,
+          "diameter_1_6m": 0.053606507342895265
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07325602031910865,
+          "diameter_1_6m": 0.04661435421121328
+        },
+        {
+          "central": false,
+          "near_10cm": 0.05581704181782933,
+          "diameter_1_6m": 0.042718500426511104
+        }
+      ],
+      "bends": []
+    }
+  ]
+}

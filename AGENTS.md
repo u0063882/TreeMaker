@@ -14,7 +14,9 @@ Read README.md, experimental/README.md and TODO.md first. ideas.md and docs/orch
 - SI units, X along row, Y across row, Z up; explicit degrees versus radians and radius versus diameter.
 - Seeded NumPy generators; preserve reproducibility and independent random streams for morphology, layout and terrain.
 - Preserve tree ID, local branch ID, parentage, role, support ID and face-to-hit correspondence. Never silently reorder faces or merge labels. Supports and ground are not tree wood.
-- User permits qualitative morphology and approximate proportions from orchard imagery and aggregate manual field measurements for statistical priors. No exact reference-tree reconstruction, reserved scan/annotation fitting or tuning against real test performance. Document image-informed and measurement-informed synthesis, small samples and provisional priors.
+- Project data (photographs, depth maps, point clouds, LiDAR scans, manual measurements) may be used to learn general rules and to compare realism; permission given by the user in December 2026. The aim is trees that generalize, not copies of the recorded ones.
+- Avoid overfitting: learn distributions and rules over many trees, never the geometry of one tree. Keep the held-out set fixed in the split file of experimental/compare_stereo.py, tune on the tuning set only, open the held-out set rarely, change few parameters, and report both sets. Data reserved for testing the final application stay out of tuning.
+- Document image-informed and measurement-informed synthesis, sample sizes and provisional priors.
 - Sensor metadata is permitted for acquisition configuration. Do not commit raw metadata with serial numbers/network settings, private photos, raw scans, individual measurement records, large generated meshes or secrets without explicit approval.
 - Split synthetic datasets by underlying tree identity. Do not claim validated biological or optical realism.
 

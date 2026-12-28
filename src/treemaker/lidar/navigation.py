@@ -3,6 +3,11 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 
+def sample_times(duration, rate):
+    """Uniform sample times in [0, duration), robust to rounding of the product."""
+    return np.arange(int(np.ceil(duration*rate-1e-9)))/rate
+
+
 def imu(motion,t,*,offset=(0,0,0),euler_deg=(0,0,0),
         accel_noise=.02,gyro_noise=.002,accel_bias=(0,0,0),gyro_bias=(0,0,0),seed=42):
     t=np.asarray(t,dtype=float)

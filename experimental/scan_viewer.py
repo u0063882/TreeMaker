@@ -3,6 +3,19 @@ import argparse
 from pathlib import Path
 import numpy as np
 import pyvista as pv
+from treemaker.scene.orchard import ROLES,COLORS
+
+MODES=("height","semantic","reflectance","signal")
+FIELDS={"semantic":"organ_type","reflectance":"material_reflectance","signal":"relative_signal"}
+
+
+def color_values(frame,mode):
+    """Per-point scalars (or RGB for semantic) used by the viewer."""
+    if mode=="height": return frame["xyz"][:,2]
+    values=frame[FIELDS[mode]]
+    if mode=="semantic": return COLORS[values.astype(int)]
+    if mode=="signal": return np.log10(np.maximum(values,1e-12))
+    return values
 
 
 def main():
@@ -10,6 +23,7 @@ def main():
     parser.add_argument("folder",type=Path,nargs="?",default=Path("footprint_output"))
     parser.add_argument("--fps",type=float,default=10)
     parser.add_argument("--point-size",type=float,default=3)
+    parser.add_argument("--color",choices=MODES,default="height",help="Point coloring; signal is log10 of relative signal")
     parser.add_argument("--scene",type=Path,help="Optional reference orchard mesh")
     args=parser.parse_args()
     if not np.isfinite(args.fps) or args.fps<=0:
@@ -21,24 +35,38 @@ def main():
     frame_times=[]
     for path in files:
         with np.load(path,allow_pickle=False) as data:
-            frames.append(np.asarray(data["xyz"],dtype=np.float32))
+            frame={"xyz":np.asarray(data["xyz"],dtype=np.float32)}
+            frame.update({k:data[k] for k in FIELDS.values() if k in data})
+            frames.append(frame)
             frame_times.append(float(data["frame_time"]) if "frame_time" in data else len(frame_times)/args.fps)
-    nonempty=[x for x in frames if len(x)]
+    nonempty=[x for x in frames if len(x["xyz"])]
     if not nonempty:
         parser.error("all frames are empty")
-    clim=(min(float(x[:,2].min()) for x in nonempty),
-          max(float(x[:,2].max()) for x in nonempty)+1e-6)
-    def cloud(x):
-        mesh=pv.PolyData(x)
-        mesh["height"]=x[:,2]
+    modes=[m for m in MODES if m=="height" or all(FIELDS[m] in x for x in frames)]
+    if args.color not in modes:
+        parser.error(f"{args.color} not stored in these frames; available: {', '.join(modes)}")
+    def limits(mode):
+        values=[color_values(x,mode) for x in nonempty]
+        return min(float(v.min()) for v in values),max(float(v.max()) for v in values)+1e-6
+    clims={m:limits(m) for m in modes if m!="semantic"}
+    present=np.unique(np.concatenate([x["organ_type"] for x in nonempty])).astype(int) if "semantic" in modes else []
+    def cloud(x,mode):
+        mesh=pv.PolyData(x["xyz"])
+        mesh[mode]=color_values(x,mode)
         return mesh
     plot=pv.Plotter()
     if args.scene:
         plot.add_mesh(pv.read(args.scene),color="gray",opacity=.15,
                       show_scalar_bar=False)
-    actor=plot.add_mesh(cloud(nonempty[0]),scalars="height",cmap="viridis",
-                        clim=clim,point_size=args.point_size,
-                        show_scalar_bar=False)
+    def add_cloud(mode):
+        options=dict(rgb=True) if mode=="semantic" else dict(cmap="viridis",clim=clims[mode])
+        added=plot.add_mesh(cloud(nonempty[0],mode),name="returns",scalars=mode,
+                            point_size=args.point_size,show_scalar_bar=False,
+                            reset_camera=False,render=False,**options)
+        if mode=="semantic":
+            plot.add_legend([[ROLES[i],COLORS[i]/255] for i in present],face="circle",loc="lower right",size=(.14,.022*len(present)))
+        elif plot.legend: plot.remove_legend(render=False)
+        return added
     # Navigation overlays are optional; legacy stationary folders still work.
     nav={}
     for name in ("trajectory","gnss","vehicle_trajectory"):
@@ -89,19 +117,22 @@ def main():
     if nav:
         plot.add_text("OS0 red | GPS true green | GPS measured orange | heading cyan",position="upper_right",font_size=9)
     status=plot.add_text("",position="upper_left",font_size=11)
-    plot.add_text("Space: pause/play | Left/Right: step | R: reset camera",
+    plot.add_text("Space: pause/play | Left/Right: step | M: coloring | R: reset camera",
                   position="lower_left",font_size=10)
     plot.add_axes()
     plot.view_isometric()
     plot.reset_camera()
-    state={"index":0,"playing":True}
+    state={"index":0,"playing":True,"mode":args.color}
+    state["actor"]=add_cloud(args.color)
+    plot.reset_camera()
     def display():
         i=state["index"]
         x=frames[i]
-        actor.SetVisibility(bool(len(x)))
-        if len(x):
-            actor.mapper.dataset=cloud(x)
-        status.SetText(2, f"Frame {i+1}/{len(frames)} | {len(x):,} points | "
+        n=len(x["xyz"])
+        state["actor"].SetVisibility(bool(n))
+        if n:
+            state["actor"].mapper.dataset=cloud(x,state["mode"])
+        status.SetText(2, f"Frame {i+1}/{len(frames)} | {n:,} points | {state['mode']} | "
                         +("Playing" if state["playing"] else "Paused"))
         if nav: update_navigation(frame_times[i])
         plot.render()
@@ -112,11 +143,16 @@ def main():
         state["playing"]=False
         state["index"]=(state["index"]+delta)%len(frames)
         display()
+    def recolor():
+        state["mode"]=modes[(modes.index(state["mode"])+1)%len(modes)]
+        state["actor"]=add_cloud(state["mode"])
+        display()
     def tick(*_):
         if state["playing"]:
             state["index"]=(state["index"]+1)%len(frames)
             display()
     plot.add_key_event("space",toggle)
+    plot.add_key_event("m",recolor)
     plot.add_key_event("Left",lambda:step(-1))
     plot.add_key_event("Right",lambda:step(1))
     display()

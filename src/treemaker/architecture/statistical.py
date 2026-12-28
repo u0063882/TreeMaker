@@ -1,10 +1,9 @@
 """Measurement-informed coarse frameworks; no reference graph or individual records."""
-from pathlib import Path
 import numpy as np
-import yaml
 from scipy.stats import truncnorm
 from scipy.interpolate import PchipInterpolator
 from .growth import generate
+from .systems import load_preset,spindle_scaffolds,spindle_laterals,crook
 
 # Equivalent circular diameters in metres, sample mean and sample SD.
 # RefManualMeasurements.xlsx: A,B,C for chandelier/V; A,C,D,E,F for spindle.
@@ -72,9 +71,18 @@ STATS = {
   ]
 }
 
+# Pearson correlation between V-hedge leader diameters at 10 cm and 1.6 m height.
+V_CORRELATION=.886  # n=7 trees; small sample
+
 def sample(stat,rng):
     m,s=stat["mean"],stat["sd"]
     return float(truncnorm.rvs(max(-2.5,-m/s),2.5,loc=m,scale=s,random_state=rng))
+
+def sample_pair(first,second,rho,rng):
+    """Two truncated-normal diameters with correlated standard scores."""
+    a=truncnorm.rvs(-2.,2.,random_state=rng); e=truncnorm.rvs(-2.,2.,random_state=rng)
+    b=rho*a+np.sqrt(1-rho*rho)*e
+    return tuple(float(max(s["mean"]+z*s["sd"],.35*s["mean"])) for s,z in ((first,a),(second,b)))
 
 def arc(p):
     return np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]
@@ -82,10 +90,11 @@ def arc(p):
 def profile(b, locations, diameters):
     b["radii"]=PchipInterpolator(locations,np.asarray(diameters)/2)(arc(b["points"]))
 
-def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
+def build(preset,seed,full=False,height_variation=None,bend_probability=.12,**options):
     rng=np.random.default_rng(np.random.SeedSequence([seed,991]))
     stats=STATS[preset]
-    cfg=yaml.safe_load((Path(__file__).parent/"presets"/f"{preset}.yaml").read_text())
+    cfg=load_preset(preset,**options)
+    if height_variation is None: height_variation=cfg.get("height_variation",.025)
     cfg["productions"]=[]
     cfg.get("variation",{}).update(radius=0)
     cfg["architecture"].pop("mature_wood",None)
@@ -122,6 +131,9 @@ def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
                 offset=amplitude*(1-t*t)**2
                 p[:,:2]+=offset[:,None]*np.array([np.cos(phi),np.sin(phi)])
                 bends.append(dict(branch=i,amplitude=amplitude,center=center,width=width))
+    if "crook" in cfg:
+        crook_rng=np.random.default_rng(np.random.SeedSequence([seed,997]))
+        for b in branches[1:]: b["points"]=crook(b["points"],cfg["crook"],crook_rng)
     trunk=branches[0]; d=sample(stats[0],rng); s=arc(trunk["points"])
     a=float(np.interp(.3,trunk["points"][:,2],s))
     profile(trunk,[0,a,s[-1]],[1.08*d,d,.85*d])
@@ -145,14 +157,15 @@ def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
             base=.85*d if preset=="chandelier" else max(mid*1.1,.85*d)
             near=None
         else:
-            near=sample(stats[1],rng); mid=sample(stats[2],rng)
+            if preset=="v_hedge": near,mid=sample_pair(stats[1],stats[2],V_CORRELATION,rng)
+            else: near=sample(stats[1],rng); mid=sample(stats[2],rng)
             mid=min(mid,.98*near); base=near*1.06
             outer_mids.append(mid)
         at=float(np.interp(1.6,z,s))
         if near is None:
-            profile(b,[0,at,s[-1]],[base,mid,(rng.uniform(.65,.9) if preset=="chandelier" else .22)*mid])
+            profile(b,[0,at,s[-1]],[base,mid,(rng.uniform(.65,.9) if preset=="chandelier" else cfg.get("leader_tip_ratio",.22))*mid])
         else:
-            profile(b,[0,.1,at,s[-1]],[base,near,mid,(rng.uniform(.65,.9) if preset=="chandelier" else .22)*mid])
+            profile(b,[0,.1,at,s[-1]],[base,near,mid,rng.uniform(.65,.9)*mid])
         records["axes"].append(dict(central=bool(central),near_10cm=near,diameter_1_6m=mid))
     if preset=="chandelier":
         b=branches[1]; s=arc(b["points"]); at=float(np.interp(1.6,b["points"][:,2],s))
@@ -162,16 +175,16 @@ def build(preset,seed,full=False,height_variation=.025,bend_probability=.12):
         profile(b,[0,at,s[-1]],[base,mid,tip])
         records["axes"][0]["diameter_1_6m"]=mid
     if preset=="spindle":
-        # Three provisional primary scaffolds; their diameters, not geometry, are measured.
-        parent=branches[1]
-        for j,phi in enumerate(np.linspace(0,2*np.pi,3,endpoint=False)+rng.uniform(0,2*np.pi)):
-            k=np.argmin(abs(parent["points"][:,2]-(.85+.14*j)))
-            o=parent["points"][k]; u=np.linspace(0,1,40)
-            length=rng.uniform(.45,.7)
-            p=o+np.c_[length*u*np.cos(phi),length*u*np.sin(phi),.12*u+.10*u*u]
-            d0=sample(stats[j+1],rng); b=dict(points=p,role="scaffold",parent=1)
-            profile(b,[0,.1,arc(p)[-1]],[1.06*d0,d0,.2*d0]); branches.append(b)
+        # Scaffold diameters follow the three measured positions; geometry and
+        # any further scaffolds are literature-informed priors.
+        for j,b in enumerate(spindle_scaffolds(branches,cfg["spindle"],rng)):
+            d0=sample(stats[(1,3,2)[j%3]],rng)  # left, right, middle
+            k=np.argmin(np.linalg.norm(branches[b["parent"]]["points"]-b["points"][0],axis=1))
+            d0=min(d0,1.6*branches[b["parent"]]["radii"][k])
+            profile(b,[0,.1,arc(b["points"])[-1]],[1.06*d0,d0,.22*d0])
+            branches.append(b)
             records["axes"].append(dict(scaffold=j,near_10cm=d0))
+        if full: branches.extend(spindle_laterals(branches,cfg["spindle"],rng))
     if full:
         from .fruiting_wood import populate
         populate(branches,preset,rng,cfg.get('fruiting_wood',{}))

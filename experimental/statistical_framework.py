@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 import json
 import numpy as np
-import yaml
+from treemaker.architecture.systems import load_preset
 from scipy.stats import truncnorm
 from scipy.interpolate import PchipInterpolator
 import plotly.graph_objects as go
@@ -29,7 +29,7 @@ def main():
     if min(args.count,args.rows)<1 or min(args.tree_spacing,args.row_spacing)<=0: p.error("positive counts and spacing required")
     if not 0<=args.height_variation<=.15 or not 0<=args.bend_probability<=1: p.error("invalid variation or probability")
     fig=go.Figure(); records=[]
-    cfg=yaml.safe_load((Path(__file__).parent/"presets"/f"{args.preset}.yaml").read_text())
+    cfg=load_preset(args.preset)
     support_cfg=cfg.get("supports",{})
     from supports import tree_supports,row_supports
     def show_support(mesh,role,shift=0):

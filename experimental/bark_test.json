@@ -1,0 +1,40 @@
+{
+  "preset": "chandelier",
+  "units": "m",
+  "full": true,
+  "bark": true,
+  "supports": true,
+  "height_variation": 0.025,
+  "bend_probability": 0.12,
+  "samples": [
+    {
+      "seed": 42,
+      "trunk_30cm": 0.14277439211935983,
+      "axes": [
+        {
+          "central": true,
+          "near_10cm": null,
+          "diameter_1_6m": 0.05070968902201321
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07146348064064362,
+          "diameter_1_6m": 0.039544936423131824
+        },
+        {
+          "central": false,
+          "near_10cm": 0.07702786848448465,
+          "diameter_1_6m": 0.04281435595028819
+        }
+      ],
+      "bends": [
+        {
+          "branch": 1,
+          "amplitude": 0.22289733664610245,
+          "center": 0.699077591459696,
+          "width": 0.28881484817647746
+        }
+      ]
+    }
+  ]
+}

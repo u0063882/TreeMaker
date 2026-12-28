@@ -1,25 +1,32 @@
-height: 3.2
-fork: 0.72
+# Belgian V-hedge: four equal leaders on one stem, two per side of the row.
+# Structure: literature, winter 2024 row photographs (qualitative) and aggregate
+# support circumferences. See docs/orchard_background.md. Metres and degrees.
+planting: {tree_spacing: 1.0, row_spacing: 3.2, post_every: 6}
+height: 2.30          # leader tops; young wood reaches about 2.8 m
+height_variation: 0.04
+fork: 0.75            # nursery heading height 0.70-0.80 m
 wall: 0.85
+v_system:
+  opening: 1.15       # distance between the two leader planes at leader tops
+  leader_spacing: 0.5 # along-row distance between the two leaders of one side
+  attach: [0.84, 1.0] # fraction of stem height
+  jitter: 0.045
+  bamboo_radius: 0.0147
+  bamboo_foot_jitter: 0.12   # along-row scatter where poles enter the soil
+  crossbeam_height: 2.10
 architecture:
-  leader_targets: [[0, -0.55], [0, 0.55]]
   along_half_width: 0.75
   trunk_radius: 0.065
-  leader_radius_ratio: 0.55
-variation:
-  height: 0.08
-  radius: 0.15
-  density: 0.20
-  length: 0.15
-productions:
-  - {parents: [leader], role: lateral, angle_deg: [55, 100], min_spacing: 0.09, height_taper: 0.45, density: 5, length: [0.16, 0.43], radius: [0.006, 0.016], plane: 0.25, upward: 0.03, noise: 0.3}
-  - {parents: [lateral], role: secondary, angle_deg: [40, 85], min_spacing: 0.045, density: 4, length: [0.06, 0.19], radius: [0.002, 0.006], plane: 0.12, upward: 0.02, noise: 0.3}
-  - {parents: [leader, lateral, secondary], role: spur, angle_deg: [55, 110], min_spacing: 0.025, density: 15, length: [0.025, 0.095], radius: [0.0018, 0.0045], plane: 0.05, upward: 0.01, noise: 0.4}
-  - {parents: [leader, lateral], role: shoot, angle_deg: [20, 55], min_spacing: 0.08, density: 1.2, length: [0.12, 0.32], radius: [0.002, 0.004], plane: 0.1, upward: 0.08, noise: 0.2}
-  - {parents: [leader, lateral], role: stub, angle_deg: [45, 95], min_spacing: 0.05, density: 1.4, length: [0.025, 0.06], radius: [0.003, 0.008], plane: 0.05, upward: 0.01, noise: 0.2}
-
-supports:
-  bamboo: [{"start":[0.06,-0.12,0.55],"end":[0.06,-0.65,3.3]},{"start":[0.06,0.12,0.55],"end":[0.06,0.65,3.3]}]
-  trellis:
-    post_offsets: [-0.65,0.65]
-    wires: [{"z":1,"y":-0.2067272727272727},{"z":2,"y":-0.39945454545454545},{"z":3,"y":-0.5921818181818183},{"z":1,"y":0.2067272727272727},{"z":2,"y":0.39945454545454545},{"z":3,"y":0.5921818181818183}]
+crook: {start: 0.35, step: 0.16, walk: 0.010, wobble: 0.012}
+variation: {height: 0.08, radius: 0.15, density: 0.20, length: 0.15}
+fruiting_wood:        # repeatedly shortened wood: knuckles and short spurs
+  density: 24
+  length_weights: [0.60, 0.33, 0.07]
+  length_ranges: [[0.03, 0.10], [0.10, 0.20], [0.20, 0.36]]
+  renewal_probability: 0.9
+  shoot_length: [0.10, 0.50]
+  shoot_uplift: 0.07
+  knuckles: {roles: [leader], start: 0.45, spacing: [0.09, 0.26], swelling: [0.10, 0.45], width: [0.018, 0.040], twigs: [3, 6], twig_length: [0.03, 0.11], head: true, crown: [2, 3], crown_length: [0.06, 0.25], head_zone: 0.40}
+productions: []
+supports:             # bamboo, wires and V frames are derived from v_system
+  trellis: {wire_heights: [0.88, 2.20], post_height: 2.35, post_radius: 0.0373}

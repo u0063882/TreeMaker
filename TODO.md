@@ -12,6 +12,7 @@
 
 ## P1 — Stabilize and consolidate
 - [x] Analytical first-hit and backend agreement regression tests.
+- [x] Compare backends on a 3 x 4 preview orchard (1.0M triangles, 262,144 rays): identical hits, no range difference above 1 mm.
 - [ ] Compare backends on representative full orchard.
 - [x] Statistical generator, terrain, post layout and raycasting regression tests; 23 tests user-confirmed passing.
 - [ ] Run full regression suite again; add grass boundary, optical response and end-to-end stationary coverage.
@@ -36,23 +37,26 @@
 - [x] GNSS configuration 1: single antenna with fixed XYZ lever arm in OS0 sensor frame.
 - [x] GNSS configuration 2: rigid dual-antenna beam with fixed baseline length, configurable baseline direction and beam-center XYZ offset in OS0 sensor frame. Derive both antenna lever arms; preserve true baseline under six-DOF motion. Export both antenna observations and optional baseline-constrained heading corrected for mounting orientation. Model shared and differential errors separately; heading available at standstill, not full three-axis attitude from one baseline. Mounting dimensions and rates remain configurable, not measured defaults.
 - [ ] Export synchronized LiDAR, IMU, GNSS and exact ground-truth trajectory with timestamps, coordinate frames, units, extrinsics and reproducible metadata; adapt to GreenSpray formats after inspecting actual schemas.
-- [ ] Validate stationary gravity, constant velocity, known rotations, lever-arm effects and clock alignment analytically.
+- [x] Validate stationary gravity, steady turn, lever arms and strapdown reconstruction analytically.
+- [ ] Validate clock alignment against recorded data.
 
 - [x] Add terrain-following vehicle trajectory and segmented straight/arc/stop paths.
 - [x] Implement moving footprint and optical acquisition, automatic headland placement and continuous junction speed.
-- [ ] Validate mounting transforms, heading, terrain following, continuous speed, stop behavior and IMU derivatives independently.
+- [x] Regression-test heading, continuous speed, endpoints and IMU derivatives, with mounting and terrain following.
+- [ ] Replace nominal speed ramps with measured vehicle acceleration limits; check stop softening (about 9 mm of residual motion).
 
 ## P3 — Sensor realism
 - [x] Provisional organ-based NIR reflectance, including grass and soil; configurable overrides.
 - [x] Separate intrinsic reflectance and relative received signal; optional signal-dependent detection.
 - [x] Approximate angular footprint, incidence, partial interception, stochastic range noise, dropout and quantization.
 - [x] Preserve ideal geometry-only mode; interactive 3D sequence playback.
-- [ ] Add semantic, NIR reflectance and relative signal coloring to viewer.
+- [x] Add semantic, NIR reflectance and relative signal coloring to viewer.
 - [ ] Validate optical priors and detection on independent controlled targets; calibrated reflectivity, signal counts, specular response, initial beam diameter and dual returns remain deferred.
 - [ ] Add signal-dependent range precision if supported by independent evidence.
 
 ## P4 — Orchard diversity and seasons
-- [ ] Refine spindle and V-hedge permanent architecture and fruiting wood; configurable leader counts.
+- [x] Four-leader V-hedge and bush-spindle informed by literature, aggregate measurements and photographs, with configurable opening, height and scaffold count.
+- [ ] Compare spindle and V-hedge with field measurements; measure V opening, leader spacing, scaffold length and fruiting-wood density.
 - [ ] Improve attachment spacing, collision avoidance, taper and correlated variation; move hardcoded priors into validated configuration.
 - [ ] Refine support dimensions and optional ties/crossbars; ground vegetation geometry and tracks.
 - [x] Grass terrain material and configurable 1 m bare-soil strips.
@@ -60,10 +64,13 @@
 - [ ] Junction blending/watertight union only if required; explicit cut-face labels out of scope.
 
 ## Research and dataset generation
-- [ ] Batch independent orchard seeds and acquisition scenarios; split by underlying tree identity.
+- [x] Optional independent tree seeds; sequential default shares trees between nearby orchard seeds.
+- [x] Batch orchards and one acquisition scenario in tree-disjoint splits (generate_dataset.py).
+- [x] Pooled comparison with photographs and depth maps, with a fixed held-out set (compare_stereo.py; compare_silhouettes.py for RGB only).
+- [ ] Vary trajectories and sensor settings within a dataset. See docs/next_steps.md.
 - [ ] Document aggregate measurement sources, sample sizes, engineering assumptions and generator versions.
-- [ ] Keep reference photos, individual records, raw scans and private metadata local. No exact reference-tree reconstruction or real test-performance tuning.
+- [ ] Keep reference photos, individual records, raw scans and private metadata local. Learn general rules only; tune on the tuning set and keep the held-out set for reporting.
 
-Current prototype: continuous moving acquisition, optional sinusoidal vibration, single/dual GNSS, IMU, 180/360 degree acquisition, editable default OS0 JSON, navigation viewer and diagnostics. Vehicle frame and rigid mounts implemented; runtime validation pending. Terrain following, moving footprint/optical modes, automatic headland placement and single-GNSS default are implemented. The user confirmed headland execution with regenerated terrain. Continuous junction speed and heading smoothing are implemented but not yet runtime-validated. Next: regression checks, speed/IMU validation and viewer coloring. Keep stationary optical models optional and avoid claiming calibrated optical fidelity.
+Current prototype: continuous moving acquisition, optional sinusoidal vibration, single/dual GNSS, IMU, 180/360 degree acquisition, editable default OS0 JSON, navigation viewer and diagnostics. Vehicle frame and rigid mounts implemented; runtime validation pending. Terrain following, moving footprint/optical modes, automatic headland placement and single-GNSS default are implemented. The user confirmed headland execution with regenerated terrain. Continuous junction speed, heading smoothing and IMU derivatives are regression-tested. Next: grass boundary and optical regression coverage, then measured vehicle dynamics. Keep stationary optical models optional and avoid claiming calibrated optical fidelity.
 
 Earlier discrete moving_demo.py is a legacy proof of concept, not integrated with the current statistical orchard or per-column motion. Historical development notes remain in Git history.

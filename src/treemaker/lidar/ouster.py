@@ -6,6 +6,20 @@ Section 5.1.2. Sensor pose is relative to the mounting frame.
 import numpy as np
 
 
+def frame_rate(metadata):
+    """Frame rate in Hz from explicit fps or the lidar mode, e.g. 2048x10."""
+    fps = metadata.get("lidar_data_format", {}).get("fps")
+    if fps is None:
+        mode = metadata.get("config_params", {}).get("lidar_mode", metadata.get("lidar_mode"))
+        if mode is None:
+            raise ValueError("metadata has neither fps nor lidar_mode")
+        fps = str(mode).lower().split("x")[1]
+    fps = float(fps)
+    if not np.isfinite(fps) or fps <= 0:
+        raise ValueError("invalid frame rate")
+    return fps
+
+
 def beam_geometry(metadata, columns, active):
     """Return sensor-frame optical origins, unit directions and range offset."""
     intr = metadata.get("beam_intrinsics", metadata)
