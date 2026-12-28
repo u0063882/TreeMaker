@@ -1,0 +1,22 @@
+@AGENTS.md
+
+# Working in this repository with Claude Code
+
+AGENTS.md above holds the project rules. Keep shared rules there, not here.
+
+## Environment
+- Windows, Python 3.11, normally the conda environment `treemaker` (setup in README.md). Before the first command, check that `python -c "import treemaker, embreex"` works. If it does not, ask the user to start Claude Code from the activated environment; do not install packages into another one.
+- Run the tests from the repository root with `python -m pytest -q`. Baseline on 28 December 2026: 63 passed.
+- Run the scripts from `experimental/` and write results to `experimental/outputs/` (ignored by Git). Scan output folders must be empty.
+- Scripts open viewer windows that block the terminal. Use `--no-show` where available, and let the user run `scan_viewer.py` and `navigation_diagnostics.py`.
+
+## Data
+- Field data are in the user's OneDrive under `KU Leuven\Projects\GreenSpray\Research\Data`. Treat them as read-only.
+- `experimental/private/stereo_split.json` fixes which photographs are held out. Do not edit or regenerate it. Tune with `compare_stereo.py --set tuning`; ask before using `--set held-out`.
+- Never commit photographs, scans, sensor metadata or anything in `experimental/private/`. Check `git status` before each commit.
+- Generated orchards can be hundreds of MB. Do not open VTP, NPZ, PLY or exported HTML files as text.
+
+## Current state and next work
+- docs/next_steps.md lists the next steps with their checks; docs/orchard_background.md has the evidence and current comparison results.
+- First open item: the chandelier has about 40 % too much wood cover between 2.4 and 2.7 m.
+- Change one rule at a time, run the tests, compare on the tuning set, and report before and after.
