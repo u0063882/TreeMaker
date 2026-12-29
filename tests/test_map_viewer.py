@@ -87,7 +87,9 @@ def test_ground_is_grey_and_removed_people_can_be_shown(tmp_path):
     player.show(1.)
     assert "moving0" not in player.plot.renderer.actors
     player.toggle_moving()
-    assert player.plot.renderer.actors["moving0"].mapper.dataset.n_points == 22
+    mapper = player.plot.renderer.actors["moving0"].mapper
+    mapper.Update()  # VTK fills it when drawing
+    assert mapper.GetInputDataObject(0, 0).GetNumberOfPoints() == 22
     player.toggle_depth(), player.toggle_depth()
     player.plot.close()
 
@@ -108,21 +110,31 @@ def test_sharp_view_hides_points_hit_once(tmp_path):
     player.plot.close()
 
 
-def test_points_grow_when_zooming_in(tmp_path):
-    player = MapPlayer(pv.Plotter(off_screen=True, shape=(1, 1)), [RegisteredMap(write_map(tmp_path/"a", 30))], finished=True)
-    size = lambda: player.groups[0][0][2].prop.point_size
+def test_points_keep_their_width_in_metres_when_zooming(tmp_path):
+    folder = write_map(tmp_path/"a", 5)
+    cloud = pv.PolyData(np.r_[[[2., 2., 0.], [2.5, 2., 0.]], np.c_[np.full((400, 2), 2.), np.linspace(1, 3, 400)]])
+    cloud["frame"] = np.zeros(cloud.n_points, dtype=np.uint32)
+    cloud.save(folder/"map.vtp")
+    player = MapPlayer(pv.Plotter(off_screen=True, shape=(1, 1), window_size=(800, 800)), [RegisteredMap(folder)], finished=True)
+    player.toggle_keys()
+    player.plot.remove_actor("path0"), player.plot.remove_actor("sensor0")
     camera = player.plot.renderers[0].camera
-    camera.position = np.array(camera.focal_point)+[30, 0, 0]
-    player.tick(.1)
-    assert size() == 2
-    camera.position = np.array(camera.focal_point)+[.8, 0, 0]
-    player.tick(.1)
-    near = size()
-    assert near > 5
-    player.resize(.5)
-    assert size() == pytest.approx(near/2, abs=.1)
-    player.toggle_beside()
-    assert shown(player, 0) < 3300
+    camera.up = (0, 0, 1)
+
+    def width(distance):
+        camera.focal_point, camera.position = (2, 2, 2), (2+distance, 2, 2)
+        player.plot.renderers[0].ResetCameraClippingRange()
+        player.plot.render()
+        post = player.plot.screenshot(None, return_img=True)[395:405, 200:600].min(2) < 250
+        return post.sum(1).mean()*2*distance*np.tan(np.radians(camera.view_angle)/2)/800
+    assert width(.3) == pytest.approx(.011, abs=.001)
+    assert width(1.5) == pytest.approx(.011, abs=.002)
+    player.resize(2)
+    assert width(.5) == pytest.approx(.022, abs=.002)
+    player.toggle_keys()
+    assert "22 mm" in player.overlay.keys.GetInput()
+    player.toggle_ground()
+    assert width(.5) == pytest.approx(.022, abs=.002)  # kept when points are loaded again
     player.plot.close()
 
 
@@ -199,7 +211,7 @@ def test_viewer_command_accepts_maps_and_rejects_mixtures(tmp_path, monkeypatch,
     monkeypatch.setattr(scan_viewer, "view_maps", lambda folders, **k: calls.append((folders, k)))
     monkeypatch.setattr(sys, "argv", ["scan_viewer.py", str(a), str(b), "--color", "time", "--finished"])
     scan_viewer.main()
-    assert calls[0][0] == [a, b] and calls[0][1]["mode"] == "time" and calls[0][1]["point_size"] == 2 and calls[0][1]["finished"]
+    assert calls[0][0] == [a, b] and calls[0][1]["mode"] == "time" and calls[0][1]["dot"] == .011 and calls[0][1]["finished"]
     monkeypatch.setattr(sys, "argv", ["scan_viewer.py", str(a), str(tmp_path)])
     with pytest.raises(SystemExit):
         scan_viewer.main()

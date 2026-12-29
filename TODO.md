@@ -71,7 +71,7 @@ Details, existing tools and checks are in docs/next_steps.md, steps 8-13. Prefer
 - [ ] Compare winter, spring and summer point clouds to measure canopy swelling, then use it in mesh generation.
 - [x] SLAM on moving recordings, real and simulated, based on the Ouster SDK, with map image and GIF (docs/slam.md). Checked on four winter drives: two chandelier (one unseen), one V-hedge and one spindle (both unseen).
 - [x] SLAM: remove the operator and other moving objects from the map; optional GPS placement and correction (docs/slam.md).
-- [ ] Viewer: draw points with a physical size in metres, so zooming does not change how thick trees look.
+- [x] Viewer: draw points with a physical size in metres, so zooming does not change how thick trees look.
 - [ ] SLAM: check accuracy with surveyed targets.
 - [ ] SLAM: spring drives, more GPS drives with fix quality and antenna position, loop closure on long drives.
 - [ ] Belgian grape vineyard as an extra system, as mesh and point cloud.

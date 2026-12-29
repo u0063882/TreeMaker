@@ -4,12 +4,14 @@ from pathlib import Path
 import time as clock
 import numpy as np
 import pyvista as pv
+from pyvista.plotting.mapper import PointGaussianMapper
 from scipy.spatial import cKDTree
 from .mapping import height_above_ground
 
 GROUND = .2  # m, points below count as ground
 BESIDE = 2.5  # m from the path, the rows next to it
-DOT = .011  # m, size of a drawn point when zoomed in
+DOT = .011  # m, drawn width of a point; maps keep 1 cm detail on nearby branches
+GROUND_DOT = .04  # m, wider, as maps keep one ground point per 4 cm
 SURE = 3  # returns for a well-supported point
 GREY, ACCENT, BACKGROUND = (205, 205, 205), (255, 0, 150), (255, 255, 255)
 ORIGIN = {False: (" REAL DATA ", (.1, .35, .7)), True: (" SIMULATED ", (.75, .3, .05)), None: (" ORIGIN UNKNOWN ", (.4, .4, .4))}
@@ -74,6 +76,21 @@ def depth_shading():
     return buffer
 
 
+def dots(points, widths, colour, scale=1.):
+    """Flat discs with a width in metres, so that zooming does not change how thick things look."""
+    cloud = pv.PolyData(points)
+    cloud["value"] = np.broadcast_to(np.asarray(colour, dtype=np.uint8), (len(points), 3)).copy()
+    cloud["radius"] = np.broadcast_to(np.asarray(widths, dtype=np.float32)/2, len(points)).copy()
+    mapper = PointGaussianMapper(emissive=False)
+    mapper.dataset = cloud
+    mapper.set_scalars(cloud["value"], "value", rgb=True)
+    mapper.SetSplatShaderCode("//VTK::Color::Impl\nif (dot(offsetVCVSOutput.xy, offsetVCVSOutput.xy) > 1.0) discard;\n")
+    mapper.SetScaleArray("radius")
+    mapper.SetScaleTableSize(0)
+    mapper.scale_factor = scale
+    return mapper
+
+
 class Overlay:
     """Text in a layer of its own, so that depth shading does not draw halos around the letters."""
 
@@ -126,8 +143,8 @@ class MapPlayer:
     so that stepping stays quick for maps of millions of points.
     """
 
-    def __init__(self, plot, maps, *, mode="height", point_size=2., max_groups=600, finished=False):
-        self.plot, self.maps, self.point_size = plot, maps, point_size
+    def __init__(self, plot, maps, *, mode="height", dot=DOT, max_groups=600, finished=False):
+        self.plot, self.maps, self.dot = plot, maps, dot
         self.modes = [m for m in maps[0].values if all(m in x.values for x in maps)]
         if mode not in self.modes:
             raise ValueError(f"{mode} not stored in these maps; available: {', '.join(self.modes)}")
@@ -145,7 +162,6 @@ class MapPlayer:
             bounds[-1] = len(m.frame)
             group = [(first, slice(a, b), pv.Actor(mapper=pv.DataSetMapper())) for first, a, b in zip(edges, bounds, bounds[1:]) if b > a]
             for _, _, actor in group:
-                actor.prop.point_size = point_size
                 actor.prop.lighting = False
                 plot.add_actor(actor, reset_camera=False, render=False)
             self.groups.append(group)
@@ -175,27 +191,10 @@ class MapPlayer:
                 points = m.points[part][keep]
                 if self.branches == "sharp" and m.shift is not None:
                     points = points+m.shift[part][keep]
-                cloud = pv.PolyData(points)
-                cloud["value"] = colours(m.values[self.mode][part][keep], m.limits[self.mode], PALETTE.get(self.mode, "viridis"),
-                                         m.ground[part][keep] & (self.mode in PALETTE))
-                mapper = pv.DataSetMapper(dataset=cloud)
-                mapper.set_scalars(cloud["value"], "value", rgb=True)
-                actor.mapper = mapper
-
-    def fit_points(self):
-        """Give points a size in metres when zoomed in, so that branches close up; returns True if changed."""
-        changed = False
-        for column, group in enumerate(self.groups):
-            renderer = self.plot.renderers[column]
-            camera = renderer.camera
-            height = self.plot.window_size[1]
-            pixels = DOT*height/(2*camera.distance*np.tan(np.radians(camera.view_angle)/2))
-            size = round(float(np.clip(pixels, self.point_size, 40)*self.scale), 1)
-            for _, _, actor in group:
-                if actor.prop.point_size != size:
-                    actor.prop.point_size = size
-                    changed = True
-        return changed
+                ground = m.ground[part][keep]
+                colour = colours(m.values[self.mode][part][keep], m.limits[self.mode], PALETTE.get(self.mode, "viridis"),
+                                 ground & (self.mode in PALETTE))
+                actor.mapper = dots(points, np.where(ground, GROUND_DOT, self.dot), colour, self.scale)
 
     def index(self, column):
         """Last frame of a map at the present time."""
@@ -214,8 +213,9 @@ class MapPlayer:
                 visible += count*on
             self.plot.subplot(0, column)
             if self.show_moving and m.moving is not None and (count := np.searchsorted(m.moving[1], k, side="right")):
-                self.plot.add_mesh(pv.PolyData(m.moving[0][:count]), color=ACCENT, point_size=self.point_size, lighting=False,
-                                   name=f"moving{column}", reset_camera=False, render=False)
+                actor = pv.Actor(mapper=dots(m.moving[0][:count], GROUND_DOT, ACCENT, self.scale))
+                actor.prop.lighting = False
+                self.plot.add_actor(actor, name=f"moving{column}", reset_camera=False, render=False)
             else:
                 self.plot.remove_actor(f"moving{column}", reset_camera=False, render=False)
             if k:
@@ -226,7 +226,6 @@ class MapPlayer:
             state = "playing" if self.playing else "finished map" if self.time >= self.duration else "paused"
             status.append(f" {m.name} \n {m.time[k]:.1f} / {m.time[-1]:.1f} s, {state} \n {visible:,} points ")
         self.overlay.write(status, self.key_text())
-        self.fit_points()
         self.plot.render()
 
     def key_text(self):
@@ -239,7 +238,7 @@ class MapPlayer:
                 ("M", "Colour by", self.mode), ("G", "Ground", on(self.show_ground)),
                 ("N", "Only rows beside path", on(self.only_beside)), ("S", "Branches", self.branches),
                 ("O", "Removed people (pink)", on(self.show_moving)), ("D", "Depth shading", on(self.depth)),
-                ("+ -", "Point size", f"{self.scale:.0%}"), None, ("R", "Reset camera", ""), ("H", "Hide keys", "")]
+                ("+ -", "Point width", f"{1000*self.dot*self.scale:.0f} mm"), None, ("R", "Reset camera", ""), ("H", "Hide keys", "")]
         return "\n".join(" " if row is None else f" {row[0]:<11}{row[1]:<25}{row[2]:<13}" for row in rows)
 
     # Controls
@@ -248,8 +247,6 @@ class MapPlayer:
         self.show()
 
     def tick(self, seconds):
-        if not self.playing and self.fit_points():
-            self.plot.render()
         if self.playing:
             if self.time+seconds >= self.duration:
                 self.playing = False  # stay on the finished map
@@ -291,6 +288,9 @@ class MapPlayer:
 
     def resize(self, factor):
         self.scale *= factor
+        for (_, _, actor), count in ((g, c) for group, counts in zip(self.groups, self.counts) for g, c in zip(group, counts)):
+            if count:
+                actor.mapper.scale_factor = self.scale
         self.show()
 
     def toggle_moving(self):
@@ -325,10 +325,10 @@ def run_timer(plot, tick, fps):
         plot.close()
 
 
-def view_maps(folders, *, mode="height", fps=10., speed=1., point_size=2., finished=False):
+def view_maps(folders, *, mode="height", fps=10., speed=1., dot=DOT, finished=False):
     maps = [RegisteredMap(f) for f in folders]
     plot = pv.Plotter(shape=(1, len(maps)), title="Registered point clouds")
-    player = MapPlayer(plot, maps, mode=mode, point_size=point_size, finished=finished)
+    player = MapPlayer(plot, maps, mode=mode, dot=dot, finished=finished)
     player.toggle_depth()
     for key, action in (("space", player.toggle), ("m", player.recolor), ("g", player.toggle_ground), ("d", player.toggle_depth), ("s", player.next_branches), ("n", player.toggle_beside),
                         ("plus", lambda: player.resize(1.25)), ("minus", lambda: player.resize(.8)), ("o", player.toggle_moving), ("h", player.toggle_keys),

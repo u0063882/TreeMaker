@@ -108,7 +108,6 @@ python multisensor_scan.py --scene outputs/chandelier.vtp --trajectory uturn_exa
 ## Open
 - True accuracy: a few surveyed targets in the orchard.
 - The remaining sim-to-real gap: jitter while driving, wind, twig density.
-- Viewer: point size follows the zoom but not a physical size, so trees look fatter from far away. Draw points with a fixed size in metres.
 - Loop closure on long drives; people who are seen only briefly; GPS with fix quality and antenna position.
 
 ## Data used

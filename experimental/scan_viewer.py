@@ -30,7 +30,7 @@ def main():
     parser.add_argument("--fps",type=float,default=10)
     parser.add_argument("--finished",action="store_true",help="Open a SLAM map complete instead of playing it; Space plays from the start")
     parser.add_argument("--speed",type=float,default=1,help="Playback speed of SLAM maps; 1 is real time")
-    parser.add_argument("--point-size",type=float,help="Default 3, or 2 for SLAM maps")
+    parser.add_argument("--point-size",type=float,help="Scans: pixels, default 3. SLAM maps: width in mm at true scale, default 11")
     parser.add_argument("--color",choices=MODES+MAP_MODES,default="height",help="Point coloring; signal is log10 of (relative) signal; time, path (distance to it), reflectivity and near_ir are for SLAM maps")
     parser.add_argument("--scene",type=Path,help="Optional reference orchard mesh")
     args=parser.parse_args()
@@ -42,7 +42,7 @@ def main():
         if args.scene: parser.error("--scene is for scan folders; a SLAM map has its own coordinates")
         if not np.isfinite(args.speed) or args.speed<=0: parser.error("speed must be positive")
         try:
-            view_maps(args.folder,mode=args.color,fps=args.fps,speed=args.speed,point_size=args.point_size or 2,finished=args.finished)
+            view_maps(args.folder,mode=args.color,fps=args.fps,speed=args.speed,dot=(args.point_size or 11)/1000,finished=args.finished)
         except ValueError as error: parser.error(str(error))
         return
     if args.finished: parser.error("--finished is for slam.py results")
